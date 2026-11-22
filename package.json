@@ -10,8 +10,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:accept": "vitest run test/accept --passWithNoTests",
-    "validate:scenes": "vitest run test/scenes --passWithNoTests"
+    "test:accept": "vitest run --config vitest.accept.config.ts",
+    "validate:scenes": "vitest run test/scenes",
+    "bench": "tsx bench/step.bench.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

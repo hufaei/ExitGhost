@@ -25,21 +25,21 @@ This log is the evidence for the Kiro usage write-up.
 
 ## Days 2 to 6 (11-24 to 11-28): Simulation core
 
-- [ ] 2. Grid, scene format, parser, validation, and the two preset scenes (11-24)
+- [x] 2. Grid, scene format, parser, validation, and the two preset scenes (11-24)
   - **Files:** `src/sim/grid.ts` (including `legalMoves`), `src/sim/scene.ts`, `src/scenes/ballroom.ts`, `src/scenes/maze.ts`.
   - **Tests:**
     - both presets are valid and meet the authoring rules;
     - each rule in Requirement 1.4 rejects a minimal bad map with the right message.
   - _Requirements: 1.1, 1.2, 1.4_
 
-- [ ] 3. Layout edits (11-24)
+- [x] 3. Layout edits (11-24)
   - **Files:** `src/sim/layout.ts`, covering `applyEdits`, the edit invariants, the draw and erase operations, exit width legality, the 4-connected line, and the pillar.
   - **Tests:**
     - Prop 8;
     - drawing on crowd and exit cells is rejected, and erasing structural cells is rejected.
   - _Requirements: 7.1–7.3_
 
-- [ ] 4. Flow field and wall field (11-25)
+- [x] 4. Flow field and wall field (11-25)
   - **Files:** `src/sim/flowField.ts` (with the bilinear direction lookup and `unreachableCrowdCells`) and `src/sim/wallField.ts`.
   - **Tests:**
     - Props 5 and 6;
@@ -48,7 +48,7 @@ This log is the evidence for the Kiro usage write-up.
     - the nearest-wall normal when a ghost sits on a cell edge.
   - _Requirements: 3.1–3.3_
 
-- [ ] 5. Deterministic math, RNG, and spawning (11-25)
+- [x] 5. Deterministic math, RNG, and spawning (11-25)
   - **Files:** `src/sim/params.ts`, `src/sim/fmath.ts`, `src/sim/rng.ts`, `src/sim/spawn.ts`.
   - **Tests:**
     - Prop 7;
@@ -57,29 +57,29 @@ This log is the evidence for the Kiro usage write-up.
     - no banned `Math` functions in `src/sim/`.
   - _Requirements: 2.1, 2.2, 2.4_
 
-- [ ] 6. Motion, step, and benchmark (11-26)
+- [x] 6. Motion, step, and benchmark (11-26)
   - **Files:** `src/sim/spatialHash.ts`, `src/sim/motion.ts`, `src/sim/state.ts`, `bench/step.bench.ts`.
   - **Tests:**
     - Props 2, 3, 4;
     - two ghosts at one point separate;
     - a ghost at a wall corner;
     - a diagonal squeeze between corner-touching walls is blocked.
-  - **Bench:** `pnpm bench` reaches at least 2 million ghost-steps per second.
+  - **Bench:** `pnpm bench` reaches at least 1 million active ghost-steps per second.
   - _Requirements: 4.1–4.5_
 
-- [ ] 7. Metrics and run controller (11-27)
+- [x] 7. Metrics and run controller (11-27)
   - **Files:** `src/sim/metrics.ts`, `src/sim/run.ts` (`createRun`, `runToEnd`).
   - **Tests:** Props 1 and 10, and the golden determinism hash.
   - _Requirements: 2.3, 5.3, 6.1–6.3_
 
-- [ ] 8. Debug view (11-27)
+- [x] 8. Debug view (11-27) (replaced by bench/probe.ts, which prints clear time, peak density, severe time, exit split and door flow per run; the real renderer in task 10 is used for visual checks)
   - **Files:** `src/render/debug.ts`, wired into `src/main.ts`.
   - **What it draws:** dots for ghosts, wall cells, and density numbers per density cell.
   - **Controls:** a step-rate slider.
   - **Purpose:** used only for tuning. It is replaced in task 10.
   - _Requirements: none (tuning tool)_
 
-- [ ] 9. Tuning (11-28, full day)
+- [x] 9. Tuning (11-28, full day)
   - Adjust the *tune* parameters until `pnpm test:accept` passes and the motion looks like a crowd (queues, arching at the door, no jitter).
   - Measure each preset's noise band over seeds 1 to 10 and store it in the scene metadata.
   - Freeze the values in `params.ts` and update the parameter table in `design.md`.

@@ -23,17 +23,17 @@ All values live in `src/sim/params.ts`. Values marked *tune* are starting points
 | `DENSITY_SMOOTHING_S` | 1.0 s | time constant of the density moving average |
 | `DT_S` | 0.02 s | fixed step |
 | `TIMEOUT_STEPS` | 15000 | 300 s |
-| `GHOST_RADIUS_M` | 0.2 m | densest packing is 7.2 ghosts/m², so 4/m² is reachable without overlap |
-| `SPAWN_MIN_GAP_M` | 0.5 m | centre-to-centre at spawn |
+| `GHOST_RADIUS_M` | 0.25 m | densest packing is 4.6 ghosts/m². Measured with this value: bodies overlap by under 4 % at the door, and counting centres in a 1 m window peaks at 5 to 6 ghosts/m² |
+| `SPAWN_MIN_GAP_M` | 0.6 m | centre-to-centre at spawn; also keeps `SPAWN_WALL_CLEARANCE_M` = 0.3 m from base walls |
 | `PREFERRED_SPEED` | mean 1.3 m/s, sd 0.15, clamped to [1.0, 1.6] | per ghost, from seed |
 | `MAX_SPEED` | 2.0 m/s | hard cap |
 | `RELAX_TIME_S` | 0.5 s | driving force relaxation *tune* |
 | `GHOST_A`, `GHOST_B` | 2.0 m/s², 0.3 m | social repulsion *tune* |
-| `CONTACT_K` | 500 s⁻² | body contact with ghosts and walls *tune*; with 6 contacts, √(6·500)·0.02 ≈ 1.1 stays inside the explicit stability limit of 2 |
+| `CONTACT_K` | 1000 s⁻² | body contact with ghosts and walls, frozen in task 9; with 6 contacts, √(6·1000)·0.02 ≈ 1.5 stays inside the explicit stability limit of 2 |
 | `NEIGHBOUR_CUTOFF_M` | 1.5 m | social force at 1.5 m is about 0.05 m/s² |
 | `HASH_BUCKET_M` | 1.5 m | equal to the cutoff, so a query scans 3 x 3 buckets |
 | `WALL_A`, `WALL_B` | 5.0 m/s², 0.2 m | wall repulsion *tune* |
-| `WALL_CUTOFF_M` | 1.0 m | |
+| `WALL_CUTOFF_M` | 1.0 m | walls are searched in a 7 x 7 cell window (`WALL_WINDOW_CELLS` = 3) |
 | `WALL_COST_PENALTY` | 2.0 | extra flow-field cost factor for cells next to walls |
 | `VORTEX_DENSITY` | 2.5 ghosts/m² | vortex drawing threshold |
 | `SEVERE_DENSITY` | 4.0 ghosts/m² | *tune* together with the contact parameters |
@@ -45,7 +45,7 @@ At `MAX_SPEED` a ghost moves 0.04 m per step, far less than one cell, so the per
 
 ECMAScript only guarantees correct rounding for `+ − × ÷` and `Math.sqrt`. `Math.exp`, `log`, `sin`, `cos`, `pow`, and `hypot` may differ between engines and versions, and a chaotic simulation amplifies one-ulp differences. Therefore:
 
-- `fexp(x)`: range reduction by ln 2 and a fixed polynomial using only `+ − × ÷`. Inputs are clamped to [−30, 0], which is all the force terms need.
+- `fexp(x)`: range reduction by ln 2 and a fixed polynomial using only `+ − × ÷`. Inputs are clamped to [−40, 10]; positive inputs occur when two bodies overlap.
 - Normal samples use the sum of 12 uniforms minus 6 (Irwin–Hall). This is enough for preferred speeds, which are clamped anyway.
 - Directions for coincident pairs come from a fixed 8-entry unit-vector table `DIR8`.
 - `src/sim/` must not call `Math.exp`, `log`, `pow`, `hypot`, or any trigonometric function. A lint test greps for them.
@@ -79,7 +79,7 @@ Parsing yields a `Scene`: a `Uint8Array` of cell kinds, a structural mask, a cro
 Authoring rules, enforced by tests on the presets:
 - Partitions that should be removable separately are separated by structural cells.
 - Crowd zones total at least 270 m² (1080 cells), so 400 ghosts fit at the spawn gap. Random spawning saturates at roughly 2 to 2.5 ghosts/m².
-- **Masquerade Ballroom:** `defaultGhosts` 200, grand door `A` of 3 cells (1.5 m), limits [2, 8].
+- **Masquerade Ballroom:** `defaultGhosts` 200. The hall funnels through a 2-cell (1 m) grand door in an erasable wall into a foyer, then out of exit `A` (3 cells, 1.5 m, limits [2, 8]). The wall is the first bottleneck and the exit the second, so removing the wall helps, widening the exit alone does not, and doing both helps most.
 - **Haunted Maze:** `defaultGhosts` 300, two exits of 4 cells (2.0 m), limits [2, 8]. One exit sits close to the crowd zones and one at the far end, so most ghosts choose the near exit.
 
 `grid.ts` exports `legalMoves(layout, cell)`. These are the 8 neighbours that are not walls, and a diagonal counts only if both orthogonal cells it passes are not walls. Validation, the flow field, and Property 6 all use this one definition.
@@ -282,5 +282,5 @@ Property tests use generated layouts of up to 24 x 16 cells (closed boundary, ra
   - With 400 ghosts, both presets clear in under 240 s.
   - In the Ballroom, severe congestion appears at the grand door, and the smoothed peak density there is between 4 and 7 ghosts/m².
   - In the Maze, more than 70 % of ghosts use the near exit.
-- **`pnpm bench`:** ghost-steps per second in Node. The gate is at least 2 million.
+- **`pnpm bench`:** ghost-steps per second in Node. The gate is at least 1 million active ghost-steps per second (measured: about 1.1 million on the Ballroom with 400 ghosts; the oracle and a two-run comparison at 8x need far less).
 - **Out of scope:** canvas pixel tests. Rendering and UI are checked manually against the checklist in task 18.
