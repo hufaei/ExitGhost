@@ -39,6 +39,7 @@ export class Metrics {
   peakDensity = 0;
   severeSteps = 0;
   severeNow = false;
+  private currentPeak = 0;
   clearStep: number | null = null;
 
   constructor(layout: Layout, withAfterimage: boolean) {
@@ -61,6 +62,11 @@ export class Metrics {
     this.afterW = layout.w * AFTERIMAGE_SCALE;
     this.afterH = layout.h * AFTERIMAGE_SCALE;
     this.afterimage = withAfterimage ? new Uint32Array(this.afterW * this.afterH) : null;
+  }
+
+  /** The highest smoothed density right now, for the drone. */
+  peakNow(): number {
+    return this.currentPeak;
   }
 
   /** Smoothed density of one density cell in ghosts/m^2. */
@@ -96,14 +102,17 @@ export class Metrics {
       if (after) after[Math.floor(y * scale) * this.afterW + Math.floor(x * scale)]!++;
     }
     let severe = false;
+    let cur = 0;
     for (let dc = 0; dc < cnt.length; dc++) {
       emaCount[dc] = emaCount[dc]! + (cnt[dc]! - emaCount[dc]!) * ALPHA;
       emaSpeed[dc] = emaSpeed[dc]! + (spd[dc]! - emaSpeed[dc]!) * ALPHA;
       const d = emaCount[dc]! / this.area[dc]!;
       if (d > this.peakDensity) this.peakDensity = d;
+      if (d > cur) cur = d;
       if (this.isSevere(dc)) severe = true;
     }
     this.severeNow = severe;
+    this.currentPeak = cur;
     if (severe) this.severeSteps++;
     if (s.active === 0 && this.clearStep === null) this.clearStep = s.step;
   }
