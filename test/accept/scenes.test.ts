@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCENES } from '../../src/scenes';
 import { DT_S } from '../../src/sim/params';
+import { applyEdits } from '../../src/sim/layout';
 import { createRun } from '../../src/sim/run';
 
 const [ballroom, maze] = SCENES;
@@ -41,5 +42,26 @@ describe('preset scenes behave as designed', () => {
     const { rep } = run(maze!, maze!.defaultGhosts);
     const total = rep.exitUsage.reduce((a, b) => a + b, 0);
     expect(rep.exitUsage[0]! / total).toBeGreaterThan(0.7);
+  });
+});
+
+describe('the ballroom edit story (honest results)', () => {
+  const edit = (removeWall: boolean, width?: number) => {
+    const wall: number[] = [];
+    for (let c = 0; c < ballroom!.w * ballroom!.h; c++) if (ballroom!.partitionOf[c]! >= 0 && c % ballroom!.w === 47) wall.push(c);
+    const layout = applyEdits(ballroom!, { added: [], removed: removeWall ? wall : [], exitWidths: width ? { A: width } : {} });
+    if (!layout.ok) throw new Error(layout.error);
+    const r = createRun(ballroom!, layout.value, 200, 1);
+    if (!r.ok) throw new Error(r.error);
+    r.value.advance(15000);
+    return r.value.report().clearStep! * DT_S;
+  };
+
+  it('removing the grand-door wall is a real improvement', () => {
+    expect(edit(true)).toBeLessThan(edit(false) * (1 - ballroom!.noiseBand));
+  });
+
+  it('widening the exit alone is not: the wall is the bottleneck', () => {
+    expect(Math.abs(edit(false, 6) - edit(false)) / edit(false)).toBeLessThan(ballroom!.noiseBand);
   });
 });

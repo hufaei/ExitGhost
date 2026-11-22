@@ -7,6 +7,7 @@ export class SpatialHash {
   readonly start: Int32Array; // bucket b holds order[start[b] .. start[b + 1])
   readonly order: Int32Array;
   private readonly bucketOf: Int32Array;
+  private readonly cursor: Int32Array;
 
   constructor(widthM: number, heightM: number, capacity: number) {
     this.bw = Math.ceil(widthM / HASH_BUCKET_M) + 1;
@@ -14,6 +15,7 @@ export class SpatialHash {
     this.start = new Int32Array(this.bw * this.bh + 1);
     this.order = new Int32Array(capacity);
     this.bucketOf = new Int32Array(capacity);
+    this.cursor = new Int32Array(this.bw * this.bh);
   }
 
   bucketX(x: number): number {
@@ -36,8 +38,8 @@ export class SpatialHash {
       start[b + 1]!++;
     }
     for (let b = 0; b < start.length - 1; b++) start[b + 1] = start[b + 1]! + start[b]!;
-    // Fill using a moving cursor stored in a second pass over the same offsets.
-    const cursor = start.slice(0, start.length - 1);
+    const cursor = this.cursor;
+    cursor.set(start.subarray(0, cursor.length));
     for (let i = 0; i < n; i++) {
       if (status[i]) continue;
       order[cursor[bucketOf[i]!]!++] = i;

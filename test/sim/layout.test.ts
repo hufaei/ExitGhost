@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SCENES } from '../../src/scenes';
+import { buildFlowField } from '../../src/sim/flowField';
+import { createRun } from '../../src/sim/run';
 import { EXIT, WALL } from '../../src/sim/grid';
 import {
   applyEdits,
@@ -11,32 +13,9 @@ import {
   lineCells,
   pillarCells,
   setExitWidth,
-  type Edits,
 } from '../../src/sim/layout';
-import { exitWidthProblem, type Scene } from '../../src/sim/scene';
-import { mustParse, sceneArb } from '../helpers';
-
-type Op = { kind: 'draw' | 'erase' | 'width'; cell: number; width: number };
-const opArb: fc.Arbitrary<Op> = fc.record({
-  kind: fc.constantFrom('draw', 'erase', 'width'),
-  cell: fc.nat(10_000),
-  width: fc.integer({ min: 0, max: 10 }),
-});
-
-function replay(scene: Scene, ops: Op[]): Edits {
-  let edits = emptyEdits();
-  for (const op of ops) {
-    const cell = op.cell % (scene.w * scene.h);
-    const r =
-      op.kind === 'draw'
-        ? drawCell(scene, edits, cell)
-        : op.kind === 'erase'
-          ? eraseCell(scene, edits, cell)
-          : setExitWidth(scene, edits, scene.exits[op.cell % scene.exits.length]!.id, op.width);
-    if (r.ok) edits = r.value;
-  }
-  return edits;
-}
+import { exitWidthProblem } from '../../src/sim/scene';
+import { mustParse, opArb, replay, sceneArb } from '../helpers';
 
 const shuffled = <T>(a: T[]): T[] => [...a].reverse();
 
@@ -153,5 +132,38 @@ describe('wall tools', () => {
     expect(pillarCells(scene, 3 * scene.w + 3)).toHaveLength(4);
     expect(drawCells(scene, emptyEdits(), pillarCells(scene, 2 * scene.w + 3)).ok).toBe(true);
     expect(drawCells(scene, emptyEdits(), pillarCells(scene, 1 * scene.w + 1)).ok).toBe(false);
+  });
+});
+
+describe('one-cell gaps', () => {
+  it('are treated as closed, so erasing a single partition cell never strands the crowd', () => {
+    const maze = SCENES[1]!;
+    // A hedge row is one cell thick: erasing one cell leaves a 1-cell gap between two walls.
+    const gap = 14 * maze.w + 16;
+    const erased = eraseCell(maze, emptyEdits(), gap);
+    expect(erased.ok).toBe(true);
+    if (!erased.ok) return;
+    const layout = applyEdits(maze, erased.value);
+    expect(layout.ok).toBe(true);
+    if (!layout.ok) return;
+    const run = createRun(maze, layout.value, 300, 1);
+    expect(run.ok).toBe(true);
+    if (!run.ok) return;
+    run.value.advance(15000);
+    expect(run.value.report().remaining).toBe(0);
+  });
+
+  it('count as impassable for routing, so a ghost never chooses a gap it cannot use', () => {
+    const scene = mustParse(['#########', '#c...#..#', '#....+..#', '#c...#..#', '####E####'].join('\n'), {
+      exits: { A: { minCells: 1, maxCells: 1 } },
+    });
+    const erased = eraseCell(scene, emptyEdits(), 2 * scene.w + 5);
+    expect(erased.ok).toBe(true);
+    if (!erased.ok) return;
+    const layout = applyEdits(scene, erased.value);
+    expect(layout.ok).toBe(true);
+    if (!layout.ok) return;
+    const f = buildFlowField(layout.value);
+    expect(f.cost[2 * scene.w + 5]).toBe(Infinity);
   });
 });

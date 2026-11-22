@@ -1,4 +1,6 @@
 import fc from 'fast-check';
+import type { Layout } from '../src/sim/grid';
+import { applyEdits, drawCell, emptyEdits, eraseCell, setExitWidth, type Edits } from '../src/sim/layout';
 import { parseScene, type Scene, type SceneSource } from '../src/sim/scene';
 
 /** A SceneSource with sensible defaults, for hand-written maps. */
@@ -33,10 +35,11 @@ interface Spec {
   segs: Seg[];
   exits: { side: number; offset: number; width: number }[];
   crowd: { x: number; y: number; cw: number; ch: number };
+  extra: number;
 }
 
 function build(spec: Spec): Scene | undefined {
-  const { w, h } = spec;
+  const { w, h, extra } = spec;
   const g: string[][] = Array.from({ length: h }, (_, y) =>
     Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : '.')),
   );
@@ -66,11 +69,14 @@ function build(spec: Spec): Scene | undefined {
       const [x, y] = key.split(',').map(Number) as [number, number];
       g[y]![x] = 'E';
     }
-    limits[String.fromCharCode(65 + nextId++)] = { minCells: 1, maxCells: e.width };
+    limits[String.fromCharCode(65 + nextId++)] = { minCells: 1, maxCells: e.width + extra };
   }
-  const r = parseScene(source(g.map((row) => row.join('')).join('\n'), { exits: limits }));
-  if (!r.ok) return undefined;
-  return r.value;
+  const map = g.map((row) => row.join('')).join('\n');
+  const r = parseScene(source(map, { exits: limits }));
+  if (r.ok) return r.value;
+  for (const k of Object.keys(limits)) limits[k]!.maxCells -= extra;
+  const plain = parseScene(source(map, { exits: limits }));
+  return plain.ok ? plain.value : undefined;
 }
 
 const segArb: fc.Arbitrary<Seg> = fc.record({
@@ -97,8 +103,41 @@ export const sceneArb: fc.Arbitrary<Scene> = fc
       cw: fc.integer({ min: 3, max: 12 }),
       ch: fc.integer({ min: 3, max: 8 }),
     }),
+    extra: fc.integer({ min: 0, max: 2 }),
   })
   .map(build)
   .filter((s): s is Scene => s !== undefined);
 
 export const seedArb = fc.integer({ min: 1, max: 2 ** 31 });
+
+export type Op = { kind: 'draw' | 'erase' | 'width'; cell: number; width: number };
+export const opArb: fc.Arbitrary<Op> = fc.record({
+  kind: fc.constantFrom('draw', 'erase', 'width'),
+  cell: fc.nat(10_000),
+  width: fc.integer({ min: 0, max: 10 }),
+});
+
+/** Plays UI operations the way the editor does, skipping the ones it would refuse. */
+export function replay(scene: Scene, ops: Op[]): Edits {
+  let edits = emptyEdits();
+  for (const op of ops) {
+    const cell = op.cell % (scene.w * scene.h);
+    const r =
+      op.kind === 'draw'
+        ? drawCell(scene, edits, cell)
+        : op.kind === 'erase'
+          ? eraseCell(scene, edits, cell)
+          : setExitWidth(scene, edits, scene.exits[op.cell % scene.exits.length]!.id, op.width);
+    if (r.ok) edits = r.value;
+  }
+  return edits;
+}
+
+/** A scene together with a layout the user has edited. */
+export const editedArb: fc.Arbitrary<{ scene: Scene; layout: Layout }> = sceneArb.chain((scene) =>
+  fc.array(opArb, { maxLength: 15 }).map((ops) => {
+    const r = applyEdits(scene, replay(scene, ops));
+    if (!r.ok) throw new Error(r.error);
+    return { scene, layout: r.value };
+  }),
+);

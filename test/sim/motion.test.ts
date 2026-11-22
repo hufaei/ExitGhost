@@ -7,15 +7,15 @@ import { CELL_M, MAX_SPEED } from '../../src/sim/params';
 import { createRun } from '../../src/sim/run';
 import { SpatialHash } from '../../src/sim/spatialHash';
 import { createState } from '../../src/sim/state';
-import { mustParse, sceneArb, seedArb } from '../helpers';
+import { editedArb, mustParse, seedArb } from '../helpers';
 
 const cellOf = (scene: { w: number }, x: number, y: number) => Math.floor(y / CELL_M) * scene.w + Math.floor(x / CELL_M);
 
 describe('motion invariants over random scenes', () => {
   it('conserves ghosts, keeps them out of walls and finite and below the speed cap (Properties 2, 3, 4)', () => {
     fc.assert(
-      fc.property(sceneArb, seedArb, fc.integer({ min: 2, max: 50 }), (scene, seed, n) => {
-        const r = createRun(scene, scene.layout, n, seed);
+      fc.property(editedArb, seedArb, fc.integer({ min: 2, max: 50 }), ({ scene, layout }, seed, n) => {
+        const r = createRun(scene, layout, n, seed);
         fc.pre(r.ok);
         if (!r.ok) return;
         const run = r.value;
@@ -41,15 +41,15 @@ describe('motion invariants over random scenes', () => {
             expect(y).toBeGreaterThan(0);
             expect(x).toBeLessThan(scene.w * CELL_M);
             expect(y).toBeLessThan(scene.h * CELL_M);
-            expect(scene.layout.kind[cellOf(scene, x, y)]).not.toBe(WALL);
+            expect(layout.kind[cellOf(scene, x, y)]).not.toBe(WALL);
             // No diagonal slip between two wall cells that share a corner.
             const ocx = Math.floor(px[i]! / CELL_M);
             const ocy = Math.floor(py[i]! / CELL_M);
             const ncx = Math.floor(x / CELL_M);
             const ncy = Math.floor(y / CELL_M);
             if (ocx !== ncx && ocy !== ncy) {
-              const a = scene.layout.kind[ocy * scene.w + ncx] === WALL;
-              const b = scene.layout.kind[ncy * scene.w + ocx] === WALL;
+              const a = layout.kind[ocy * scene.w + ncx] === WALL;
+              const b = layout.kind[ncy * scene.w + ocx] === WALL;
               expect(a && b).toBe(false);
             }
           }

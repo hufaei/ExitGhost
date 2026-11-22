@@ -32,7 +32,7 @@ export const ballroom: SceneSource = {
 #.ccccccccccccccccccccccccccccccccccccccccccccc+...............E
 #.ccccccccccccccccccccccccccccccccccccccccccccc................E
 #.ccccccccccccccccccccccccccccccccccccccccccccc................E
-#.ccccccccccccccccccccccccccccccccccccccccccccc+...............E
+#.ccccccccccccccccccccccccccccccccccccccccccccc+...............#
 #.ccccccccccccccccccccccccccccccccccccccccccccc+...............#
 #.ccccccccccccccccccccccccccccccccccccccccccccc+...............#
 #.cccccccccccc##cccccccccccccc##ccccccccccccccc+...............#

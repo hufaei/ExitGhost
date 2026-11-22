@@ -72,7 +72,7 @@ This log is the evidence for the Kiro usage write-up.
   - **Tests:** Props 1 and 10, and the golden determinism hash.
   - _Requirements: 2.3, 5.3, 6.1–6.3_
 
-- [x] 8. Debug view (11-27) (replaced by ench/probe.ts, which prints clear time, peak density, severe time, exit split and door flow per run; the real renderer in task 10 is used for visual checks)
+- [x] 8. Debug view (11-27) (replaced by bench/probe.ts, which prints clear time, peak density, severe time, exit split and door flow per run; the real renderer in task 10 is used for visual checks)
   - **Files:** `src/render/debug.ts`, wired into `src/main.ts`.
   - **What it draws:** dots for ghosts, wall cells, and density numbers per density cell.
   - **Controls:** a step-rate slider.

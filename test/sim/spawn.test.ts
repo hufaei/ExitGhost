@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { SCENES } from '../../src/scenes';
 import { CELL_M, SPAWN_MIN_GAP_M } from '../../src/sim/params';
 import { spawnGhosts } from '../../src/sim/spawn';
+import { applyEdits, setExitWidth, emptyEdits } from '../../src/sim/layout';
+import { createRun } from '../../src/sim/run';
 import { mustParse, sceneArb, seedArb } from '../helpers';
 
 describe('spawning (design Property 7)', () => {
@@ -27,13 +29,24 @@ describe('spawning (design Property 7)', () => {
     );
   });
 
-  it('gives Before and After the same ghosts: spawning ignores user edits', () => {
+  it('gives Before and After the same ghosts: an edited layout spawns identically', () => {
     const s = SCENES[0]!;
-    const a = spawnGhosts(s, 200, 7);
-    const b = spawnGhosts(s, 200, 7);
-    expect(a.ok && b.ok && a.value.v0).toEqual(b.ok && b.value.v0);
+    const wall: number[] = [];
+    for (let c = 0; c < s.w * s.h; c++) if (s.partitionOf[c]! >= 0 && c % s.w === 47) wall.push(c);
+    const widened = setExitWidth(s, emptyEdits(), 'A', 6);
+    expect(widened.ok).toBe(true);
+    if (!widened.ok) return;
+    const edited = applyEdits(s, { ...widened.value, removed: wall });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+    const before = createRun(s, s.layout, 200, 7);
+    const after = createRun(s, edited.value, 200, 7);
+    expect(before.ok && after.ok).toBe(true);
+    if (!before.ok || !after.ok) return;
+    expect(after.value.state.x).toEqual(before.value.state.x);
+    expect(after.value.state.y).toEqual(before.value.state.y);
+    expect(after.value.state.v0).toEqual(before.value.state.v0);
   });
-
   it('draws different positions for different seeds', () => {
     const s = SCENES[0]!;
     const a = spawnGhosts(s, 50, 1);
@@ -42,7 +55,7 @@ describe('spawning (design Property 7)', () => {
   });
 
   it('refuses when the crowd zone cannot hold the ghosts', () => {
-    const tiny = mustParse(['#####', '#c..#', '##E##'].join('\n'));
+    const tiny = mustParse(['######', '#cc..#', '#cc..#', '###E##'].join('\n'));
     const r = spawnGhosts(tiny, 5, 1);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/fit only/);

@@ -79,7 +79,7 @@ Parsing yields a `Scene`: a `Uint8Array` of cell kinds, a structural mask, a cro
 Authoring rules, enforced by tests on the presets:
 - Partitions that should be removable separately are separated by structural cells.
 - Crowd zones total at least 270 m² (1080 cells), so 400 ghosts fit at the spawn gap. Random spawning saturates at roughly 2 to 2.5 ghosts/m².
-- **Masquerade Ballroom:** `defaultGhosts` 200, grand door `A` of 3 cells (1.5 m), limits [2, 8].
+- **Masquerade Ballroom:** `defaultGhosts` 200. The hall funnels through a 2-cell (1 m) grand door in an erasable wall into a foyer, then out of exit `A` (3 cells, 1.5 m, limits [2, 8]). The wall is the first bottleneck and the exit the second, so removing the wall helps, widening the exit alone does not, and doing both helps most.
 - **Haunted Maze:** `defaultGhosts` 300, two exits of 4 cells (2.0 m), limits [2, 8]. One exit sits close to the crowd zones and one at the far end, so most ghosts choose the near exit.
 
 `grid.ts` exports `legalMoves(layout, cell)`. These are the 8 neighbours that are not walls, and a diagonal counts only if both orthogonal cells it passes are not walls. Validation, the flow field, and Property 6 all use this one definition.
