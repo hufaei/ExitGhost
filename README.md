@@ -1,78 +1,75 @@
 # ExitGhost
 
-> 把抽象的空间拥堵，变成一眼可见的幽灵风暴。
+> Ring the midnight bell. Watch a few hundred rehearsal spirits find the way out of a haunted venue. Redraw the walls, rerun the same spirits, and see what changed.
 
-ExitGhost 是一个面向 **Kiroween 2026 Hackathon / Costume Contest** 的候补项目：一个纯前端、可交互的人群疏散可视化沙盘。用户可以拉响撤离警报，观察幽灵粒子在平面空间中的移动与拥堵，再通过修改通道布局比较疏散表现。
+ExitGhost is a browser sandbox for rehearsing crowd evacuation of Halloween event venues. It is a static page: no backend, no network calls, no account.
 
-项目采用暗黑建筑蓝图风格。幽灵代表模拟人员，猩红压力漩涡突出局部拥堵，青色流线表示恢复通畅。视觉效果不仅负责营造氛围，也直接承担信息表达。
+Built for **Kiroween 2026, Costume Contest**: every spooky element carries data. Ghosts are people, crimson vortices are jams, cyan flow lines are the open way out, and the afterimage is where everyone actually walked.
 
-> 当前状态：项目设定阶段，尚未开始实现。
+![Spirits jam at the grand door of the Masquerade Ballroom](docs/img/jam.png)
 
-## 核心演示
+## What you can do
 
-1. 选择预置平面图并拉响撤离警报。
-2. 幽灵粒子根据出口方向和周围拥挤程度移动，在窄门或拐角形成可见的拥堵。
-3. 用户移除非承重障碍物、调整通道宽度或修改出口。
-4. 系统更新可通行区域和路径，粒子重新寻找出口。
-5. 使用相同初始条件重新模拟，对比改造前后的估算疏散时间、局部密度和严重拥堵时长。
+1. **Pick a venue.** *Masquerade Ballroom*: six parlours and a hall funnel through one narrow door. *Haunted Maze*: hedges, a vestibule door, and two exits, one near and one at the end of a long winding corridor.
+2. **Ring the bell.** 200 to 400 spirits run for the exit. Where they bunch up, a crimson vortex grows. Hatching marks a severe jam, so colour is never the only signal.
+3. **Edit the venue.** Draw walls, erase amber (erasable) walls, drop 1 m pillars, widen or narrow an exit in 0.5 m steps. Structural walls stay.
+4. **Rerun under identical conditions.** The same spirits start in the same places with the same seed. Before and After play side by side.
+5. **Ask the crystal ball.** It tries every wall removal, every wider exit and a pillar in front of every exit, then ranks the best three.
+6. **Read the story.** Click any spirit to follow it, then switch on the afterimage to see the long-exposure map of everyone's path.
 
-## 计划中的功能
+![Crystal ball ranking in the Ballroom](docs/img/crystal-ball.png)
 
-- 暗黑建筑蓝图风格的单页工作台；
-- 预置平面图与基础墙体、出口编辑；
-- 基于 Social Force 的局部人群运动；
-- 改墙后动态更新的全局寻路；
-- 以颜色、密度和流线展示拥堵状态；
-- 相同随机种子下的改造前后对比；
-- 纯前端静态部署，无需后端服务。
+![Before and after, side by side](docs/img/compare.png)
 
-## MVP 范围
+![Afterimage: where the crowd actually walked](docs/img/afterimage.png)
 
-优先完成稳定、可理解、适合现场演示的最小版本：
+## Honest by construction
 
-- 2 套精心设计的预置场景；
-- 200～400 个幽灵粒子；
-- 画墙、擦墙和调整出口宽度；
-- 警报启动、暂停和重置；
-- 改墙后的动态重新寻路；
-- 估算清空时间、最大局部密度、严重拥堵时长三项指标；
-- 改造前后的同条件模拟对比。
+- Every number on screen is computed from the simulation state. Nothing is decorative.
+- Chaotic crowds vary from seed to seed. Each venue has a measured **noise band** (Ballroom ±8 %, Maze ±6 %). A difference inside the band is shown as "about the same", and the crystal ball refuses to call it an improvement.
+- Edits can make things worse, and the verdict says so.
+- In the Ballroom, removing the grand-door wall cuts the clear time from about 85 s to about 46 s. Widening the exit alone changes nothing, because the wall is the bottleneck. The simulation reports that instead of a pre-baked "success".
 
-任意黑白户型图上传与识别属于后续增强功能，不作为首版交付前提。
+## Model limits
 
-## 技术路线
+- Spirits follow the shortest route and **never switch to another exit when theirs is jammed**. In the Maze, almost everyone queues for the near exit while the far one stays empty.
+- One floor, no smoke, no fire, no panic behaviour, no people who need help.
+- A one-cell (0.5 m) gap is treated as closed, because a body is that wide.
 
-计划采用以下分工，避免为每个粒子单独运行完整路径搜索：
+> **ExitGhost is a design sketch and a safety lesson. It is not a certified fire or egress analysis and cannot tell you whether a real building is safe.**
 
-- **全局导航**：根据出口和可通行网格生成流场，布局修改后重新计算；
-- **局部运动**：使用 Social Force 处理目标吸引、墙体排斥和粒子间作用；
-- **邻居查询**：使用空间网格降低粒子间查询开销；
-- **渲染**：根据性能验证选择 Canvas 或 WebGL；
-- **对比实验**：固定初始位置、时间步长和随机种子，减少随机因素对结果的影响。
+## Run it
 
-改造后不保证疏散时间必然下降。若瓶颈只是转移到其他位置，报告应如实呈现，而不是生成预设的“优化成功”结果。
+```bash
+pnpm install
+pnpm dev          # http://localhost:5173/ExitGhost/
+pnpm build        # static site in dist/
+pnpm test --run   # fast suite: unit and property tests
+pnpm test:accept  # slower checks that the venues behave as designed
+pnpm bench        # simulation throughput
+```
 
-## 指标定义
+Keyboard: `Space` ring/pause, `R` reset, `W` `E` `P` tools, `Ctrl+Z` undo, `Esc` let go of a spirit. Focus the venue and use the arrow keys to move a cursor, `Enter` to apply the tool, `Shift`+arrows to draw as you move. The URL always encodes the venue, walls, spirit count and seed, so **Copy link** shares exactly what you see.
 
-- **估算清空时间**：模型中最后一个粒子到达出口所需的模拟时间；
-- **最大局部密度**：单位面积内粒子数量的峰值；
-- **严重拥堵持续时间**：粒子在高密度条件下持续低速移动的累计时间。
+## How it works
 
-右侧指标应由模拟状态计算，而不是装饰性的随机数字。
+- **Navigation:** a Dijkstra flow field from every exit, weighted away from walls, rebuilt after every edit. Paths never cut wall corners.
+- **Motion:** a social-force model (drive towards the flow, repel neighbours and walls, body contact) at a fixed 0.02 s step, with a spatial hash for neighbour queries.
+- **Determinism:** the same venue, edits, count and seed give bit-identical runs on any JavaScript engine. `Math.exp` and friends differ between engines, so the simulation uses its own `exp`, a seeded RNG and integer step counts.
+- **Crystal ball:** the same pure simulation, run headless across a pool of Web Workers (about 15 candidates in a few seconds).
+- **MCP server:** `tools/mcp/server.ts` exposes `list_scenes`, `run_scenario` and `consult_oracle` over stdio, so a Kiro agent can run the same experiments. Results equal the browser's.
 
-## 项目边界
+## Built with Kiro
 
-首版不包含烟气扩散、多楼层、复杂人员行为或经过认证的建筑消防分析。上传图片也无法自动提供真实建筑的全部安全条件。
+The whole project was built spec-first with Kiro. See [`docs/kiro-log.md`](docs/kiro-log.md) for the build log, including what each tool caught.
 
-**ExitGhost 用于空间设计推演与安全科普，不替代专业消防评估，也不能用于判断真实建筑是否安全。**
+- **Specs:** [`.kiro/specs/exitghost-mvp`](.kiro/specs/exitghost-mvp) holds requirements, design (parameters, units, 11 correctness properties) and dated tasks.
+- **Steering:** product tone and honesty rules, determinism and numerics rules, structure.
+- **Custom agents:** `dev-planner`, `test-writer`, `reviewer`. An independent review of the spec found 2 blockers before any code existed, and a review of the simulation found a jam bug (a one-cell gap that routed ghosts into a spot they could not pass).
+- **Hooks:** saving files under `src/sim` or `test` runs the fast test suite; saving a scene runs scene validation.
+- **Property-based testing:** determinism (chunked steps equal one call), conservation of spirits, ghosts never inside walls, flow-field descent and reachability, edit rules under random UI operation sequences, share-link round trips, and more. Properties also run on edited layouts, which is how real edits break things.
+- **MCP:** the simulation is a tool Kiro can call.
 
-## 路线图
+## License
 
-- [ ] 完成粒子运动、碰撞与出口逻辑
-- [ ] 完成第一套可重复演示的预置场景
-- [ ] 支持墙体编辑与动态重新寻路
-- [ ] 加入拥堵可视化和三项核心指标
-- [ ] 完成同条件前后对比
-- [ ] 增加第二套场景并优化视觉表现
-- [ ] 验证静态部署与离线演示
-- [ ] 评估黑白户型图上传功能
+MIT. See [`LICENSE`](LICENSE).

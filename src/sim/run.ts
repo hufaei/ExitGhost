@@ -24,6 +24,8 @@ export interface Run {
 
 export interface RunOptions {
   afterimage?: boolean;
+  /** Skip the reachability check so the editor can still show the crowd on a broken layout. Never advance such a run. */
+  preview?: boolean;
 }
 
 /** Everything that stops a run from starting, before any simulation work is done. */
@@ -38,7 +40,7 @@ export function checkStartable(scene: Scene, field: FlowField): Result<true> {
 export function createRun(scene: Scene, layout: Layout, n: number, seed: number, opts: RunOptions = {}): Result<Run> {
   const field = buildFlowField(layout);
   const startable = checkStartable(scene, field);
-  if (!startable.ok) return startable;
+  if (!startable.ok && !opts.preview) return startable;
   const spawn = spawnGhosts(scene, n, seed);
   if (!spawn.ok) return spawn;
 
