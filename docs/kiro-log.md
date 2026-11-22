@@ -32,3 +32,13 @@ Evidence for the Kiroween write-up. One entry per spec task: which spec sections
 - Frame rate in a two-run, 400-ghost, 4x comparison: 48 fps in software-rendered headless Chrome. JS time per frame is about 8.5 ms (3.6 ms simulation, 4.9 ms drawing) against a 16.7 ms budget, so real hardware should clear 60. Not measured on a real GPU.
 - MCP: verified over a real stdio session. Stdout carries only protocol messages; a bad scene id returns a tool error; `run_scenario` for the Ballroom returns 85.28 s, the same as the browser.
 - `.kiro/settings/` is write-protected for agents, so `mcp.json` was not created by the agent.
+
+## Independent review of the app layer (2026-11-23)
+
+A clean-context `reviewer` agent read the app code and returned 1 blocker, 3 major and about a dozen minor findings. All but three were fixed before merge.
+
+- **Blocker, fixed:** `flowFor(l, field = buildFlowField(l))` rebuilt the whole flow field on every frame (about 25 ms), because JavaScript evaluates a default argument on every call. My own earlier profile missed it since I timed only the simulation and the draw call. The cache now builds on a miss only.
+- **Fixed:** the frame loop could die on one thrown error (it now schedules the next frame first and resets after three failures); stale crystal-ball results could be applied after the venue changed (results are now invalidated on any change and Apply checks the layout); erasing by dragging rebuilt everything on every pointer move and pushed empty undo entries (now a light refresh during the drag and one undo entry per gesture); a cancelled or late pointer-up could edit the layout while running; the possessed-spirit card survived a reset; Space and letter shortcuts were swallowed after clicking the Compare checkbox; the drone kept sounding while paused or in a hidden tab; evacuated spirits that had faded out could still be picked; flow-line paths were cached per run without eviction.
+- **Fixed in tests:** share-link tests now assert the failure reason, and fuzz well-formed encodings of arbitrary JSON so field validation is reached. An empty share string in the MCP tool returned the default venue instead of an error.
+- **Not fixed, by decision:** no `hashchange` handler (pasting a second link into the same tab needs a reload); the `app.ts` state machine and the worker pool have no automated tests, only the browser flows I ran by hand; `.kiro/settings/mcp.json` is write-protected for agents, so the owner adds it (content in the PR description).
+- **After the fixes:** 79 fast tests, 9 acceptance tests, typecheck and build pass. In headless Chrome with software rendering, a two-run 400-spirit 4x comparison runs at about 50 fps. Not measured on a real GPU, so 60 fps is unverified.

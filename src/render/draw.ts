@@ -85,22 +85,22 @@ function afterimageCanvas(m: Metrics): HTMLCanvasElement | null {
 /* ---------- layers ---------- */
 
 interface FlowPaths {
+  lines: Float32Array[];
   scale: number;
-  signature: string;
+  signature: number;
   calm: Path2D;
   dense: Path2D;
 }
-const flowPaths = new WeakMap<Float32Array[], Map<Metrics, FlowPaths>>();
+/** One entry per run, replaced when the layout, scale or crowded cells change, so nothing accumulates. */
+const flowPaths = new WeakMap<Metrics, FlowPaths>();
 
 /** Flow-line paths split by whether the segment lies in a crowded cell. Rebuilt only when that split changes. */
 function flowPathsFor(vp: Viewport, run: Run, lines: Float32Array[]): FlowPaths {
   const m = run.metrics;
-  let sig = '';
-  for (let dc = 0; dc < m.dw * m.dh; dc++) if (m.density(dc) >= VORTEX_DENSITY) sig += `${dc},`;
-  let perRun = flowPaths.get(lines);
-  if (!perRun) flowPaths.set(lines, (perRun = new Map()));
-  const hit = perRun.get(m);
-  if (hit && hit.scale === vp.scale && hit.signature === sig) return hit;
+  let sig = 0;
+  for (let dc = 0; dc < m.dw * m.dh; dc++) if (m.density(dc) >= VORTEX_DENSITY) sig = (Math.imul(sig, 31) + dc + 1) | 0;
+  const hit = flowPaths.get(m);
+  if (hit && hit.lines === lines && hit.scale === vp.scale && hit.signature === sig) return hit;
   const calm = new Path2D();
   const dense = new Path2D();
   const S = vp.scale;
@@ -114,8 +114,8 @@ function flowPathsFor(vp: Viewport, run: Run, lines: Float32Array[]): FlowPaths 
       p.lineTo(line[i + 2]! * S, line[i + 3]! * S);
     }
   }
-  const made = { scale: vp.scale, signature: sig, calm, dense };
-  perRun.set(m, made);
+  const made = { lines, scale: vp.scale, signature: sig, calm, dense };
+  flowPaths.set(m, made);
   return made;
 }
 

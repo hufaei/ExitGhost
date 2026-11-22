@@ -53,7 +53,14 @@ export function consultOracle(
       w.postMessage(job);
     };
     for (let k = 0; k < size; k++) {
-      const w = new Worker(new URL('../worker/oracle.worker.ts', import.meta.url), { type: 'module' });
+      let w: Worker;
+      try {
+        w = new Worker(new URL('../worker/oracle.worker.ts', import.meta.url), { type: 'module' });
+      } catch (e) {
+        cancelled = true;
+        for (const x of workers) x.terminate();
+        return reject(e instanceof Error ? e : new Error('Could not start a worker'));
+      }
       w.onmessage = (e: MessageEvent<{ id: number; report?: RunReport; error?: string }>) => {
         const { id, report, error } = e.data;
         if (error && id === 0) {

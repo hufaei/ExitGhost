@@ -12,7 +12,8 @@
     "test": "vitest",
     "test:accept": "vitest run --config vitest.accept.config.ts",
     "validate:scenes": "vitest run test/scenes",
-    "bench": "tsx bench/step.bench.ts"
+    "bench": "tsx bench/step.bench.ts",
+    "mcp": "tsx tools/mcp/server.ts"
   },
   "devDependencies": {
     "@fontsource/im-fell-english": "^5.3.0",

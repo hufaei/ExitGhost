@@ -98,7 +98,9 @@ export function candidates(scene: Scene, edits: Edits): Candidate[] {
   }
 
   // Keep only candidates that really change the layout and keep every crowd cell connected.
+  const current = JSON.stringify(base);
   return out.filter((c) => {
+    if (JSON.stringify(normalizeEdits(c.edits)) === current) return false;
     const layout = applyEdits(scene, c.edits);
     if (!layout.ok) return false;
     return unreachableCrowdCells(buildFlowField(layout.value), scene.crowd).length === 0;

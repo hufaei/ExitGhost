@@ -7,7 +7,7 @@ import { renderBlueprint } from '../render/blueprint';
 import { traceFlowLines } from '../render/flowLines';
 import { cellAtWorld, contains, fitViewport, toWorld, type Viewport } from '../render/viewport';
 import { SCENES } from '../scenes';
-import { buildFlowField, unreachableCrowdCells } from '../sim/flowField';
+import { buildFlowField, unreachableCrowdCells, type FlowField } from '../sim/flowField';
 import type { Layout } from '../sim/grid';
 import {
   applyEdits,
@@ -15,6 +15,7 @@ import {
   emptyEdits,
   eraseCell,
   lineCells,
+  normalizeEdits,
   pillarCells,
   setExitWidth,
   type Edits,
@@ -66,6 +67,7 @@ export function startApp(): void {
   let hoverCell = -1;
   let cursorCell = -1;
   let dragStart = -1;
+  let gestureStart: Edits | null = null;
   let dragCells: number[] = [];
   let erasing = false;
   let oracle: OracleHandle | null = null;
@@ -89,6 +91,7 @@ export function startApp(): void {
   const announce = (msg: string) => ($('live').textContent = msg);
 
   let toastTimer = 0;
+  let toastHide = 0;
   function toast(msg: string, x?: number, y?: number): void {
     const t = $('toast');
     t.textContent = msg;
@@ -100,9 +103,10 @@ export function startApp(): void {
     t.style.top = `${py}px`;
     requestAnimationFrame(() => t.classList.add('show'));
     window.clearTimeout(toastTimer);
+    window.clearTimeout(toastHide);
     toastTimer = window.setTimeout(() => {
       t.classList.remove('show');
-      window.setTimeout(() => (t.hidden = true), 200);
+      toastHide = window.setTimeout(() => (t.hidden = true), 200);
     }, 2600);
   }
 
@@ -113,10 +117,10 @@ export function startApp(): void {
     window.setTimeout(() => (el.hidden = true), 7000);
   }
 
-  function flowFor(l: Layout, field = buildFlowField(l)): Float32Array[] {
+  function flowFor(l: Layout, field?: FlowField): Float32Array[] {
     let lines = flowCache.get(l.kind);
     if (!lines) {
-      lines = traceFlowLines(field, l);
+      lines = traceFlowLines(field ?? buildFlowField(l), l);
       flowCache.set(l.kind, lines);
     }
     return lines;
@@ -128,12 +132,14 @@ export function startApp(): void {
   }
 
   function refreshLayout(): void {
-    const l = applyEdits(scene, edits);
+    let l = applyEdits(scene, edits);
     if (!l.ok) {
+      notice('Those walls do not fit this venue, so they were cleared.');
       edits = emptyEdits();
-      refreshLayout();
-      return;
+      l = applyEdits(scene, edits);
     }
+    if (!l.ok) throw new Error(l.error);
+    invalidateOracle();
     layout = l.value;
     const field = buildFlowField(layout);
     unreachable = unreachableCrowdCells(field, scene.crowd);
@@ -148,22 +154,18 @@ export function startApp(): void {
   }
 
   /* ---------- editing ---------- */
-  function applyEdit(r: ReturnType<typeof eraseCell>, px?: number, py?: number): boolean {
-    if (!r.ok) {
-      toast(r.error, px, py);
-      return false;
-    }
-    edits = r.value;
-    return true;
-  }
-
   function commitDrawn(cells: number[], px: number, py: number): void {
     if (cells.length === 0) return;
     const r = drawCells(scene, edits, cells);
     if (!r.ok) return void toast(r.error, px, py);
+    if (sameEdits(r.value, edits)) return;
     undoStack.push(edits);
     edits = r.value;
     refreshLayout();
+  }
+
+  function sameEdits(a: Edits, b: Edits): boolean {
+    return JSON.stringify(normalizeEdits(a)) === JSON.stringify(normalizeEdits(b));
   }
 
   function undo(): void {
@@ -182,19 +184,23 @@ export function startApp(): void {
       toast(startError || 'The venue is not ready.');
       return;
     }
+    dragStart = -1;
+    dragCells = [];
+    gestureStart = null;
+    invalidateOracle();
     const a = createRun(scene, layout, n, seed, { afterimage: true });
     if (!a.ok) return void toast(a.error);
     let b: Run | null = null;
     if (compare) {
       const bl = applyEdits(scene, pinned ?? emptyEdits());
-      if (bl.ok) {
-        const r = createRun(scene, bl.value, n, seed, { afterimage: true });
-        if (r.ok) b = r.value;
-      }
+      const r = bl.ok ? createRun(scene, bl.value, n, seed, { afterimage: true }) : bl;
+      if (r.ok) b = r.value;
+      else toast('The Before layout could not start, so only After will run.');
     }
     after = a.value;
     before = b;
     possessed = null;
+    renderGhost();
     afterimageOn = false;
     accum = 0;
     mode = 'running';
@@ -205,8 +211,10 @@ export function startApp(): void {
   }
 
   function togglePause(): void {
-    if (mode === 'running') mode = 'paused';
-    else if (mode === 'paused') mode = 'running';
+    if (mode === 'running') {
+      mode = 'paused';
+      sound.setDrone(0);
+    } else if (mode === 'paused') mode = 'running';
     renderControls();
   }
 
@@ -215,6 +223,7 @@ export function startApp(): void {
     after = null;
     before = null;
     possessed = null;
+    renderGhost();
     afterimageOn = false;
     mode = 'editing';
     accum = 0;
@@ -237,15 +246,30 @@ export function startApp(): void {
   }
 
   /* ---------- crystal ball ---------- */
+  function invalidateOracle(): void {
+    oracle?.cancel();
+    oracle = null;
+    oracleResults = null;
+    $('oracle-progress').hidden = true;
+    $('oracle-out').innerHTML = '';
+  }
+
   function consult(): void {
     if (mode !== 'editing') return toast('Reset to the blueprint to consult the crystal ball.');
     if (!preview || unreachable.length > 0) return toast(startError || 'The venue is not ready.');
-    oracle?.cancel();
+    invalidateOracle();
     $('oracle-progress').hidden = false;
     $('oracle-fill').style.width = '0%';
     $('oracle-out').innerHTML = '<p class="empty">The spirits are trying every idea…</p>';
     const forEdits = edits;
-    const h = consultOracle(scene, edits, n, seed, (d, t) => ($('oracle-fill').style.width = `${(d / t) * 100}%`));
+    let h: OracleHandle;
+    try {
+      h = consultOracle(scene, edits, n, seed, (d, t) => ($('oracle-fill').style.width = `${(d / t) * 100}%`));
+    } catch (e) {
+      $('oracle-progress').hidden = true;
+      $('oracle-out').innerHTML = `<p class="problem">The crystal ball could not start: ${escapeHtml(e instanceof Error ? e.message : String(e))}</p>`;
+      return;
+    }
     oracle = h;
     h.promise
       .then((res) => {
@@ -294,14 +318,14 @@ export function startApp(): void {
     if (!oracleResults || mode !== 'editing') return;
     const c = oracleResults.ranked[i];
     if (!c) return;
-    pinned = oracleResults.forEdits;
+    if (!sameEdits(oracleResults.forEdits, edits)) return void toast('The venue changed since the crystal ball looked. Consult it again.');
+    pinned = edits;
     undoStack.push(edits);
     edits = c.candidate.edits;
     compare = true;
     ($('compare') as HTMLInputElement).checked = true;
-    oracleResults = null;
-    $('oracle-out').innerHTML = '<p class="hint">Applied. The layout you started from is pinned as Before. Ring the bell to see both.</p>';
     refreshLayout();
+    $('oracle-out').innerHTML = '<p class="hint">Applied. The layout you started from is pinned as Before. Ring the bell to see both.</p>';
   }
 
   /* ---------- views and drawing ---------- */
@@ -318,7 +342,7 @@ export function startApp(): void {
       ];
     } else {
       const run = mode === 'editing' ? preview : after;
-      views = [{ vp: fitViewport(0, 0, W, H, cols, rows), run, layout: run?.layout ?? layout, label: '' }];
+      views = [{ vp: fitViewport(0, 0, W, H, cols, rows), run, layout: mode === 'editing' ? layout : (run?.layout ?? layout), label: '' }];
     }
   }
 
@@ -339,6 +363,7 @@ export function startApp(): void {
   }
 
   function draw(time: number): void {
+    if (canvas.clientWidth < 2 || canvas.clientHeight < 2) return;
     computeViews();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
@@ -348,10 +373,10 @@ export function startApp(): void {
       const o: DrawOptions = {
         time,
         reducedMotion: reduced.matches,
-        showFlow: true,
+        showFlow: dragStart < 0,
         showAfterimage: afterimageOn,
         possessed,
-        flowLines: flowFor(v.layout),
+        flowLines: dragStart < 0 ? flowFor(v.layout) : [],
         unreachable: mode === 'editing' ? unreachable : undefined,
         cursorCell: mode === 'editing' && document.activeElement === canvas ? cursorCell : undefined,
       };
@@ -444,6 +469,7 @@ export function startApp(): void {
       let best = -1;
       let bestD = 0.7 * 0.7;
       for (let i = 0; i < s.n; i++) {
+        if (s.status[i] && (s.step - s.exitStep[i]!) * DT_S >= 0.5) continue; // already faded out
         const d = (s.x[i]! - mx) ** 2 + (s.y[i]! - my) ** 2;
         if (d < bestD) {
           bestD = d;
@@ -462,14 +488,31 @@ export function startApp(): void {
       if (o >= 0) commitDrawn(pillarCells(scene, o), p.x, p.y);
       return;
     }
+    gestureStart = edits;
     dragStart = p.cell;
     erasing = tool === 'erase';
-    if (erasing) {
-      undoStack.push(edits);
-      applyEdit(eraseCell(scene, edits, p.cell), p.x, p.y);
-      refreshLayout();
-    } else dragCells = [p.cell];
+    if (erasing) eraseAlong([p.cell], p.x, p.y);
+    else dragCells = [p.cell];
   });
+
+  /** Erases cells during a drag. Only rebuilds the blueprint; the full refresh waits for pointer-up. */
+  function eraseAlong(cells: number[], px: number, py: number): void {
+    let changed = false;
+    let refused = '';
+    for (const c of cells) {
+      const r = eraseCell(scene, edits, c);
+      if (!r.ok) refused = r.error;
+      else if (!sameEdits(r.value, edits)) {
+        edits = r.value;
+        changed = true;
+      }
+    }
+    if (refused) toast(refused, px, py);
+    if (changed) {
+      const l = applyEdits(scene, edits);
+      if (l.ok) layout = l.value;
+    }
+  }
 
   canvas.addEventListener('pointermove', (e) => {
     if (mode !== 'editing') {
@@ -481,24 +524,28 @@ export function startApp(): void {
     hoverCell = tool === 'pillar' ? pillarOrigin(e) : (p?.cell ?? -1);
     if (dragStart < 0 || !p || p.cell < 0) return;
     if (erasing) {
-      let r = eraseCell(scene, edits, p.cell);
-      for (const c of lineCells(scene.w, dragStart, p.cell)) {
-        r = eraseCell(scene, r.ok ? r.value : edits, c);
-        if (r.ok) edits = r.value;
-        else toast(r.error, p.x, p.y);
-      }
+      eraseAlong(lineCells(scene.w, dragStart, p.cell), p.x, p.y);
       dragStart = p.cell;
-      refreshLayout();
     } else dragCells = lineCells(scene.w, dragStart, p.cell);
   });
 
   const endDrag = (e: PointerEvent) => {
     if (dragStart < 0) return;
+    const cancelled = e.type === 'pointercancel' || mode !== 'editing';
     const p = cellFromEvent(e);
-    if (!erasing) commitDrawn(dragCells, p?.x ?? 0, p?.y ?? 0);
+    const start = gestureStart;
     dragStart = -1;
-    dragCells = [];
+    gestureStart = null;
+    const wasErasing = erasing;
     erasing = false;
+    const cells = dragCells;
+    dragCells = [];
+    if (mode !== 'editing') return;
+    if (wasErasing) {
+      if (cancelled && start) edits = start;
+      else if (start && !sameEdits(start, edits)) undoStack.push(start);
+      refreshLayout();
+    } else if (!cancelled) commitDrawn(cells, p?.x ?? 0, p?.y ?? 0);
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
@@ -506,24 +553,27 @@ export function startApp(): void {
 
   /* ---------- keyboard ---------- */
   window.addEventListener('keydown', (e) => {
-    const tag = (e.target as HTMLElement).tagName;
-    const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    const el = e.target as HTMLElement;
+    const type = (el as HTMLInputElement).type;
+    const typing = el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && type !== 'checkbox');
     if (typing || e.altKey) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       return undo();
     }
     if (e.ctrlKey || e.metaKey) return;
-    const onButton = tag === 'BUTTON';
+    const onButton = el.tagName === 'BUTTON' || (el.tagName === 'INPUT' && type === 'checkbox');
     switch (e.key) {
       case ' ':
         if (onButton) return;
         e.preventDefault();
+        if (e.repeat) return;
         if (mode === 'editing') ring();
         else togglePause();
         return;
       case 'r':
       case 'R':
+        if (e.repeat) return;
         return reset();
       case 'w':
       case 'W':
@@ -557,20 +607,22 @@ export function startApp(): void {
     }
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (mode === 'running') togglePause();
+    sound.setDrone(0);
+  });
+
   function keyApply(): void {
     if (cursorCell < 0) return;
     if (tool === 'pillar') return commitDrawn(pillarCells(scene, cursorCell), 40, 40);
-    undoStack.push(edits);
     const r = tool === 'erase' ? eraseCell(scene, edits, cursorCell) : drawCells(scene, edits, [cursorCell]);
-    if (r.ok) {
-      edits = r.value;
-      refreshLayout();
-    } else {
-      undoStack.pop();
-      toast(r.error, 40, 40);
-    }
+    if (!r.ok) return void toast(r.error, 40, 40);
+    if (sameEdits(r.value, edits)) return;
+    undoStack.push(edits);
+    edits = r.value;
+    refreshLayout();
   }
-
   /* ---------- panel rendering ---------- */
   function setTool(t: Tool): void {
     tool = t;
@@ -770,6 +822,7 @@ export function startApp(): void {
     refreshLayout();
   });
   $('pin').addEventListener('click', () => {
+    if (startError) return void toast(startError);
     pinned = edits;
     compare = true;
     renderControls();
@@ -828,32 +881,41 @@ export function startApp(): void {
   renderGhost();
 
   /* ---------- frame loop ---------- */
+  let failures = 0;
   function frame(now: number): void {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    if (mode === 'running') {
-      accum += dt * speed;
-      let steps = Math.floor(accum / DT_S);
-      accum -= steps * DT_S;
-      const cap = Math.ceil((2 * speed) / 60 / DT_S);
-      if (steps > cap) steps = cap;
-      if (steps > 0) {
-        after?.advance(steps);
-        before?.advance(steps);
+    requestAnimationFrame(frame); // schedule first, so one bad frame cannot stop the loop
+    try {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (mode === 'running') {
+        accum += dt * speed;
+        let steps = Math.floor(accum / DT_S);
+        accum -= steps * DT_S;
+        const cap = Math.ceil((2 * speed) / 60 / DT_S);
+        if (steps > cap) steps = cap;
+        if (steps > 0) {
+          after?.advance(steps);
+          before?.advance(steps);
+        }
+        const settled = (after?.finished() ?? true) && (before?.finished() ?? true);
+        if (settled) finishRun();
+        else if (after) sound.setDrone(after.metrics.peakNow() / SEVERE_DENSITY);
       }
-      const settled = (after?.finished() ?? true) && (before?.finished() ?? true);
-      if (settled) finishRun();
-      else if (after) sound.setDrone(after.metrics.peakNow() / SEVERE_DENSITY);
+      if (mode !== 'editing' && now - panelAt > 120) {
+        panelAt = now;
+        renderMetrics();
+        if (possessed !== null) renderGhost();
+      }
+      draw(now / 1000);
+      failures = 0;
+    } catch (e) {
+      console.error(e);
+      if (++failures === 3) {
+        notice('Something went wrong drawing the venue, so the rehearsal was reset.');
+        reset();
+      }
     }
-    if (mode !== 'editing' && now - panelAt > 120) {
-      panelAt = now;
-      renderMetrics();
-      if (possessed !== null) renderGhost();
-    }
-    draw(now / 1000);
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
+  }  requestAnimationFrame(frame);
 }
 
 function escapeHtml(s: string): string {

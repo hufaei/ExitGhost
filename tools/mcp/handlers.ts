@@ -19,7 +19,7 @@ const err = (error: string): Result<never> => ({ ok: false, error });
 
 /** Turns tool input into a scene, edits, ghost count and seed. A share string wins over the other fields. */
 function resolve(input: ScenarioInput): Result<{ sceneId: string; n: number; seed: number; edits: Edits }> {
-  if (input.share) {
+  if (input.share !== undefined) {
     const r = decodeShare(input.share.startsWith('#') ? input.share : `#${input.share}`, SCENES);
     if (!r.ok) return r;
     return { ok: true, value: { sceneId: r.value.scene, n: r.value.n, seed: r.value.seed, edits: r.value.edits } };

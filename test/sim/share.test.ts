@@ -5,6 +5,9 @@ import { emptyEdits, normalizeEdits } from '../../src/sim/layout';
 import { decodeShare, encodeShare } from '../../src/sim/share';
 import { opArb, replay } from '../helpers';
 
+const b64url = (s: string) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const enc = (obj: unknown) => '#v1.' + b64url(JSON.stringify(obj));
+
 describe('share links (design Property 9)', () => {
   it('round-trips valid layouts, including every random edit sequence on a preset', () => {
     fc.assert(
@@ -28,27 +31,37 @@ describe('share links (design Property 9)', () => {
     );
   });
 
-  const enc = (obj: unknown) => '#v1.' + btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  it('never throws on well-formed encodings of arbitrary JSON, so field validation is reached', () => {
+    fc.assert(
+      fc.property(fc.jsonValue(), (v) => {
+        expect(() => decodeShare(enc(v), SCENES)).not.toThrow();
+      }),
+      { numRuns: 300 },
+    );
+  });
+
   const good = { s: 'ballroom', n: 200, k: 5, a: [], r: [], w: {} };
 
   it('accepts a hand-built good payload', () => {
     expect(decodeShare(enc(good), SCENES).ok).toBe(true);
   });
 
-  const bad: [string, unknown][] = [
-    ['an unknown scene', { ...good, s: 'castle' }],
-    ['an unsupported ghost count', { ...good, n: 7 }],
-    ['a fractional seed', { ...good, k: 1.5 }],
-    ['non-integer walls', { ...good, a: ['x'] }],
-    ['a wall on an exit cell', { ...good, a: [20 * 64 + 63] }],
-    ['a structural cell in the removed list', { ...good, r: [3 * 64 + 16] }],
-    ['an illegal exit width', { ...good, w: { A: 99 } }],
-    ['an unknown exit', { ...good, w: { Z: 3 } }],
-    ['null', null],
+  const bad: [string, unknown, RegExp][] = [
+    ['an unknown scene', { ...good, s: 'castle' }, /venue/],
+    ['an unsupported ghost count', { ...good, n: 7 }, /ghost count/],
+    ['a fractional seed', { ...good, k: 1.5 }, /seed/],
+    ['non-integer walls', { ...good, a: ['x'] }, /wall data/],
+    ['a wall on an exit cell', { ...good, a: [20 * 64 + 63] }, /exit/],
+    ['a structural cell in the removed list', { ...good, r: [3 * 64 + 16] }, /not a partition/],
+    ['an illegal exit width', { ...good, w: { A: 99 } }, /width/],
+    ['an unknown exit', { ...good, w: { Z: 3 } }, /Unknown exit/],
+    ['null', null, /damaged/],
   ];
-  for (const [name, payload] of bad) {
+  for (const [name, payload, why] of bad) {
     it(`rejects ${name}`, () => {
-      expect(decodeShare(enc(payload), SCENES).ok).toBe(false);
+      const r = decodeShare(enc(payload), SCENES);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error).toMatch(why);
     });
   }
 

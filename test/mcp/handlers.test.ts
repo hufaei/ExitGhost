@@ -38,6 +38,8 @@ describe('MCP handlers', () => {
     expect(runScenario({ scene: 'castle' }).ok).toBe(false);
     expect(runScenario({ scene: 'ballroom', n: 7 }).ok).toBe(false);
     expect(runScenario({ share: 'garbage' }).ok).toBe(false);
+    expect(runScenario({ share: '' }).ok).toBe(false);
+    expect(runScenario({ share: '' }).ok).toBe(false);
     expect(runScenario({ scene: 'ballroom', edits: { exitWidths: { A: 99 } } }).ok).toBe(false);
     expect(consultOracle({ scene: 'nowhere' }).ok).toBe(false);
   });
