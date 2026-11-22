@@ -12,13 +12,13 @@ This log is the evidence for the Kiro usage write-up.
 
 ## Day 1 (11-23): Foundation
 
-- [ ] 1. Scaffold the project
+- [x] 1. Scaffold the project
   - **Toolchain:** Vite with TypeScript strict and `base: '/ExitGhost/'`, pnpm, Vitest, fast-check.
-  - **Scripts:** `dev`, `build`, `typecheck`, `test`, `test:accept`, `bench`, `validate:scenes`, `mcp`.
+  - **Scripts:** `dev`, `build`, `typecheck`, `test`, `test:accept`, `validate:scenes`. The `bench` script is added in task 6 and `mcp` in task 16, when their files exist.
   - **Layout:** the folder layout from `structure.md`, and an empty canvas page with the blueprint background colour.
   - **Hosting:** a GitHub Pages deploy workflow on pushes to `main`.
   - **Kiro hooks:**
-    - when a file in `src/sim/**` or `test/**` is saved, run `pnpm exec vitest related --run` on it;
+    - when a file in `src/sim/**` or `test/**` is saved, run `pnpm test --run` (the fast suite; acceptance runs are excluded);
     - when a file in `src/scenes/**` is saved, run `pnpm validate:scenes`.
   - **Log:** start `docs/kiro-log.md`.
   - _Requirements: 16.1, 16.2_
