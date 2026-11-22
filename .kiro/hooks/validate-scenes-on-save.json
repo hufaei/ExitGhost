@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Validate scenes on save",
+      "trigger": "PostFileSave",
+      "description": "Runs the scene validation tests whenever a scene file is saved.",
+      "matcher": "(^|[\\\\/])src[\\\\/]scenes[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "pnpm validate:scenes",
+        "timeout": 60
+      }
+    }
+  ]
+}

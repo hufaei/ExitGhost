@@ -264,7 +264,7 @@ Property tests use generated layouts of up to 24 x 16 cells (closed boundary, ra
 
 ## Testing strategy
 
-- **`pnpm test`:** property and example tests. The save hook runs `vitest related --run` on changed files.
+- **`pnpm test`:** property and example tests. The save hook runs this fast suite. It must stay under about 20 s.
 - **Example tests:**
   - both preset scenes parse and pass every authoring rule;
   - each validation rule rejects a minimal bad map;

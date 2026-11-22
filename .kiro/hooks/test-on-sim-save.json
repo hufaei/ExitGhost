@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run fast tests on sim or test save",
+      "trigger": "PostFileSave",
+      "description": "Runs the fast Vitest suite whenever a file under src/sim or test is saved.",
+      "matcher": "(^|[\\\\/])(src[\\\\/]sim|test)[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "pnpm test --run",
+        "timeout": 120
+      }
+    }
+  ]
+}
