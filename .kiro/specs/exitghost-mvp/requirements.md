@@ -36,7 +36,7 @@ ExitGhost is a static web app that simulates crowd evacuation on preset Hallowee
 
 **User story:** As a designer, I want the same ghosts to start in the same places, so that a before/after comparison measures my edit and not luck.
 
-1. WHEN a run starts, THE system SHALL place N ghosts (N in {200, 300, 400}, default from the scene) at positions in crowd zone cells, at least 0.5 m apart, derived only from the seed. Each ghost starts moving at its preferred speed along the flow field.
+1. WHEN a run starts, THE system SHALL place N ghosts (N in {200, 300, 400}, default from the scene) at positions in crowd zone cells, at least 0.6 m apart, derived only from the seed and the base scene. Each ghost starts moving at its preferred speed along the flow field.
 2. IF the crowd zones cannot hold N ghosts at that spacing, THEN THE system SHALL refuse to start and say so.
 3. THE system SHALL produce bit-identical runs for the same scene, layout, N, and seed, regardless of frame rate, playback speed, host (main thread, worker, Node), or JavaScript engine.
 4. THE user SHALL be able to draw a new seed. Reset SHALL keep the current seed.
