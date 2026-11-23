@@ -84,7 +84,7 @@ export function createRun(scene: Scene, layout: Layout, n: number, seed: number,
   return ok(run);
 }
 
-/** Headless run to completion (or timeout). Shared by tests, workers, and MCP. */
+/** Headless run to completion (or timeout). Shared by tests and workers. */
 export function runToEnd(scene: Scene, layout: Layout, n: number, seed: number): Result<RunReport> {
   const r = createRun(scene, layout, n, seed);
   if (!r.ok) return r;

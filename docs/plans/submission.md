@@ -1,5 +1,8 @@
 # Submission plan: ExitGhost, Kiroween 2026 (Costume Contest)
 
+> **Update 2026-11-23:** the MCP server was removed. Ignore every MCP step and claim below (including most of T3); the hooks part of T3 still applies.
+
+
 Written 2026-11-23 by `dev-planner`. Covers spec tasks 18 (Release) and 19 (Submission) in `.kiro/specs/exitghost-mvp/tasks.md`. Tasks 1 to 17 are done.
 
 **Deadline:** 2026-12-04 14:00 PT (= 2026-12-05 06:00 in UTC+8). Plan to be fully submitted by **2026-12-02**, so the last two days are buffer.

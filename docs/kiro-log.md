@@ -60,3 +60,29 @@ This round used the project's own custom agents for the first time:
 Result: 197 fast tests (about 100 of them for Session, including a property test that, after every random operation, the layout equals `applyEdits(scene, edits)` and one undo restores the previous edits), 9 acceptance tests, typecheck and build clean. The same browser flow as before (draw, erase, undo, crystal ball, apply, compare) gives the same numbers after the refactor.
 
 Honest note on tooling: `dev-planner` has not been used (the work was small enough that planning it separately would have been ceremony), the two hooks have not been observed firing (they only take effect from a new session), and the MCP server has been verified over stdio but not yet called by an agent to do real work.
+
+## MCP and hooks, observed
+
+**Hook log.** `.kiro/hook-runs.log` does not exist, so no hook run was recorded in this session.
+
+**Tool calls** (MCP server `exitghost`, called from a Kiro session):
+
+1. `list_scenes` returned two scenes: `ballroom` (noiseBand 0.08, 200 default ghosts) and `maze` (noiseBand 0.06, 300 default ghosts).
+2. `consult_oracle` with scene `maze`, n 300, seed 1.
+   - Baseline: clearTimeSeconds 119.56, peakDensityPerM2 6, severeCongestionSeconds 51.48, exitUsage [300, 0].
+   - Top 3 ideas:
+     1. "Remove the north wall (17 m)": clearTimeSeconds 66.36
+     2. "Remove the north-west wall (4 m)": clearTimeSeconds 71.26
+     3. "Remove the central wall (15.5 m)": clearTimeSeconds 108.9
+   - The best idea clears 53.2 s faster than the baseline (119.56 - 66.36), which is about 44.5 percent. The maze noiseBand is 0.06 (6 percent), so the best idea beats the baseline by more than the noise band.
+3. `run_scenario` with the share string of the best idea returned clearTimeSeconds 66.36, peakDensityPerM2 3.92, severeCongestionSeconds 0, exitUsage [300, 0]. The clearTimeSeconds equals the value `consult_oracle` reported for that idea.
+
+## MCP removed (2026-11-23)
+
+The MCP server (`list_scenes`, `run_scenario`, `consult_oracle`) was built, tested over stdio, and then used once by an agent in a separate session (results above: the best Maze idea cut the clear time from 119.56 s to 66.36 s, and `run_scenario` reproduced the same number). It worked. It was removed anyway, by the owner's decision, because the product does not need it: every tuning and comparison in this project was done with plain scripts, and no step was ever blocked for lack of it. Keeping a feature only so that a checklist item is ticked would make the "how Kiro was used" write-up less honest, not more.
+
+What went with it: `tools/mcp/`, `test/mcp/`, the `mcp` script, the `@modelcontextprotocol/sdk` and `zod` dev dependencies, Requirement 13 (the number is kept, marked removed) and every mention in the spec, steering, README and demo script. `.kiro/settings/mcp.json` is write-protected for agents and has to be deleted by hand.
+
+The earlier entries in this log that mention MCP are left as they were: they are the record of what happened.
+
+Hooks: in the one check so far, `.kiro/hook-runs.log` did not exist, so no hook run was recorded. They are configured but not confirmed.

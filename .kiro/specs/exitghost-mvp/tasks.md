@@ -14,7 +14,7 @@ This log is the evidence for the Kiro usage write-up.
 
 - [x] 1. Scaffold the project
   - **Toolchain:** Vite with TypeScript strict and `base: '/ExitGhost/'`, pnpm, Vitest, fast-check.
-  - **Scripts:** `dev`, `build`, `typecheck`, `test`, `test:accept`, `validate:scenes`. The `bench` script is added in task 6 and `mcp` in task 16, when their files exist.
+  - **Scripts:** `dev`, `build`, `typecheck`, `test`, `test:accept`, `validate:scenes`. The `bench` script is added in task 6, when its file exists.
   - **Layout:** the folder layout from `structure.md`, and an empty canvas page with the blueprint background colour.
   - **Hosting:** a GitHub Pages deploy workflow on pushes to `main`.
   - **Kiro hooks:**
@@ -135,7 +135,7 @@ This log is the evidence for the Kiro usage write-up.
     - an illegal edit in the hash.
   - _Requirements: 11.1–11.3_
 
-## Day 10 (12-02): Crystal ball and MCP
+## Day 10 (12-02): Crystal ball
 
 - [x] 15. Oracle
   - **Files:** `src/sim/oracle.ts` (candidates and ranking) and `src/worker/oracle.worker.ts` (a worker pool).
@@ -144,11 +144,7 @@ This log is the evidence for the Kiro usage write-up.
   - **Check:** the full consultation takes at most 15 s on the Ballroom with 400 ghosts.
   - _Requirements: 12.1–12.5_
 
-- [x] 16. MCP server (the server and tests are done; registering it in `.kiro/settings/mcp.json` is left to the owner because that folder is write-protected for agents)
-  - **Files:** `tools/mcp/server.ts`, `.kiro/settings/mcp.json` (which launches `tsx` directly).
-  - **Test:** `run_scenario` equals `runToEnd` for the same inputs.
-  - Use the server once from Kiro to find a better Ballroom layout, and log it in `docs/kiro-log.md`.
-  - _Requirements: 13.1–13.4_
+- [x] 16. ~~MCP server~~ Removed on 2026-11-23: it solved no problem the product has. The code, tests, dependencies and Requirement 13 were deleted (see `docs/kiro-log.md`).
 
 ## Day 11 (12-03): Polish, ship, record
 
@@ -177,7 +173,7 @@ This log is the evidence for the Kiro usage write-up.
 ## Day 12 (12-04, before 14:00 PT): Buffer and submit
 
 - [ ] 19. Submission
-  - **Devpost:** the project text and the Kiro usage write-up, drawn from `docs/kiro-log.md`. It covers specs, steering, hooks, custom agents, MCP, and property tests.
+  - **Devpost:** the project text and the Kiro usage write-up, drawn from `docs/kiro-log.md`. It covers specs, steering, custom agents, and property tests (and hooks only if they were seen firing).
   - **Optional:** a blog post and a `#KiroweenHackathon26` social post, for the bonus prizes.
 
 ## Cut order if behind
@@ -185,9 +181,8 @@ This log is the evidence for the Kiro usage write-up.
 Cut from the top first:
 1. The density drone (keep the bell).
 2. The afterimage.
-3. Syncing the URL hash. Keep the codec, because MCP returns share strings.
+3. Syncing the URL hash. Keep the codec.
 4. Possession.
-5. The `consult_oracle` MCP tool (keep `run_scenario`).
 
 Never cut the core loop: jam, edit, side-by-side rerun with honest metrics, and the crystal ball.
 

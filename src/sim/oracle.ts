@@ -138,7 +138,7 @@ export function improves(current: RunReport, cand: RunReport, noiseBand: number)
   return cand.clearStep < current.clearStep * (1 - noiseBand);
 }
 
-/** Sequential oracle, used by tests and the MCP server. The browser spreads the same work over workers. */
+/** Sequential oracle, used by tests. The browser spreads the same work over workers. */
 export function consult(scene: Scene, edits: Edits, n: number, seed: number): Result<{ baseline: RunReport; ranked: Evaluated[] }> {
   const baseline = evaluate(scene, edits, n, seed);
   if (!baseline.ok) return baseline;

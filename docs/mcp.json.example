@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "exitghost": {
-      "command": "pnpm",
-      "args": ["--silent", "exec", "tsx", "tools/mcp/server.ts"],
-      "autoApprove": ["list_scenes", "run_scenario", "consult_oracle"]
-    }
-  }
-}

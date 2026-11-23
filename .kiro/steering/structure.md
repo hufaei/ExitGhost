@@ -14,13 +14,11 @@ src/
   audio/      Web Audio cues (bell, density drone)
   worker/     Web Worker entry for the oracle
   main.ts     wires sim, render, and ui together
-tools/
-  mcp/        MCP server exposing the sim core to Kiro
-test/         Vitest tests for src/sim, src/scenes, and tools/mcp (mirrors source paths);
+test/         Vitest tests for src/sim, src/scenes, and src/ui (mirrors source paths);
               slow acceptance tests in test/accept/
 bench/        Node benchmarks for the simulation step
 docs/         kiro-log.md (Kiro usage evidence), demo-script.md
 public/       static assets (bundled font, icons)
 ```
 
-Dependency direction: `ui` -> `render` -> `sim`; `worker` -> `sim`; `tools/mcp` -> `sim`, `scenes`. Nothing imports `ui` except `main.ts`.
+Dependency direction: `ui` -> `render` -> `sim`; `worker` -> `sim`. Nothing imports `ui` except `main.ts`.

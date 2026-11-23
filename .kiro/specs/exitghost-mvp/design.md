@@ -2,7 +2,7 @@
 
 ## Overview
 
-ExitGhost has one pure simulation core (`src/sim/`) shared by four hosts: the browser main thread (live runs), Web Workers (the oracle), Node tests, and the MCP server. The core takes a layout, a ghost count, and a seed, and steps a deterministic simulation at a fixed 0.02 s. Everything visual reads simulation state and never writes it.
+ExitGhost has one pure simulation core (`src/sim/`) shared by three hosts: the browser main thread (live runs), Web Workers (the oracle), and Node tests. The core takes a layout, a ghost count, and a seed, and steps a deterministic simulation at a fixed 0.02 s. Everything visual reads simulation state and never writes it.
 
 ```
 scenes (ASCII) --parse/validate--> Scene --applyEdits--> Layout --build--> FlowField + WallField
@@ -164,7 +164,7 @@ All times are integer step counts. Seconds are derived as `steps × DT_S` only f
 
 ## Run controller (`src/sim/run.ts`)
 
-`createRun(layout, n, seed, opts)` returns `{ state, field, metrics, advance(steps) }`. The UI, workers, and MCP all share it. `runToEnd(layout, n, seed)` runs headless and returns a `RunReport`.
+`createRun(layout, n, seed, opts)` returns `{ state, field, metrics, advance(steps) }`. The UI and the workers share it. `runToEnd(layout, n, seed)` runs headless and returns a `RunReport`.
 
 ## Noise band
 
@@ -183,7 +183,7 @@ The browser splits the baseline and the candidates across `min(4, navigator.hard
 
 ## Share codec
 
-The hash format is `#v1.` followed by base64url(JSON) of `{ s: sceneId, n, seed, a: added, r: removed, w: exitWidths }`. `decodeShare(hash, scenes)` returns a `Result` and never throws. It rejects unknown versions, unknown scenes, bad types, and out-of-range indices, and it rejects any edits that `applyEdits` rejects. The codec lives in `src/sim/share.ts` so that MCP can use it.
+The hash format is `#v1.` followed by base64url(JSON) of `{ s: sceneId, n, seed, a: added, r: removed, w: exitWidths }`. `decodeShare(hash, scenes)` returns a `Result` and never throws. It rejects unknown versions, unknown scenes, bad types, and out-of-range indices, and it rejects any edits that `applyEdits` rejects. The codec lives in `src/sim/share.ts` so that it can be tested without a browser.
 
 ## Rendering
 
@@ -216,15 +216,6 @@ Web Audio only, created on the first user gesture.
 - **Bell:** three detuned sine partials with exponential decay, struck 12 times over about 4 s at the start of a run.
 - **Drone:** a low-passed sawtooth whose gain follows `currentPeak / SEVERE_DENSITY`, clamped.
 - **Mute:** the state is stored in `localStorage`.
-
-## MCP server
-
-`tools/mcp/server.ts` uses `@modelcontextprotocol/sdk` over stdio and provides `list_scenes`, `run_scenario`, and `consult_oracle`.
-- **Inputs:** zod input schemas, with `n` limited to {200, 300, 400}. Edits are accepted as a share string or as `{ added, removed, exitWidths }`.
-- **Oracle:** runs candidates sequentially in-process.
-- **Errors:** returned as tool errors.
-- **Logging:** all logging goes to stderr.
-- **Registration:** `.kiro/settings/mcp.json` launches the server with the local `tsx` binary directly. Going through `pnpm mcp` would print a script banner to stdout and corrupt the protocol stream.
 
 ## Delivery
 
@@ -276,7 +267,6 @@ Property tests use generated layouts of up to 24 x 16 cells (closed boundary, ra
   - a malformed share hash is rejected;
   - the golden determinism hash;
   - no banned `Math` functions in `src/sim/`;
-  - `run_scenario` over MCP equals `runToEnd`.
 - **`pnpm test:accept`:** slow checks, not run by hooks.
   - At their default N and seed 1, both presets clear in 60 to 150 s.
   - With 400 ghosts, both presets clear in under 240 s.
