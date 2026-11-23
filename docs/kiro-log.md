@@ -46,3 +46,17 @@ A clean-context `reviewer` agent read the app code and returned 1 blocker, 3 maj
 ## Frame rate on a real GPU (2026-11-23)
 
 The earlier 48 to 50 fps figure came from headless Chrome, which does not use the graphics card. The `--enable-gpu` flags I tried did not change that, and I wrongly read it as a JavaScript limit. Running the same heaviest case (two 400-spirit runs, 4x, side by side) in a headed Chrome on an NVIDIA GeForce RTX 5070 Laptop GPU (confirmed through the WebGL renderer string) gives an average frame time of 17 ms, about 59 fps, with a 95th percentile of 34.8 ms (an occasional dropped frame). So Requirement 16.4 is met on this machine. It was not tested on integrated graphics.
+
+## Session extraction and the custom agents doing real work (2026-11-23)
+
+The app state machine (modes, edits, undo, drag gestures, compare, possession, crystal-ball bookkeeping) moved out of the 900-line view into `src/ui/session.ts`, which has no DOM, sound, canvas or worker in it. `app.ts` is now a view.
+
+This round used the project's own custom agents for the first time:
+
+- **`test-writer`** wrote 100+ Session tests in two rounds from a self-contained brief. Round one found a real bug on its own: ringing the bell in the middle of an erase drag left the erased walls in the venue with no undo step. Round two (after the reviewer's findings) found another: a second pointer-down during a drag overwrote the drag's starting snapshot, so a later undo could leave half the drag applied.
+- **`reviewer`** read the extraction against the old code. It found that Ctrl+Z, or any other edit, during an open drag corrupted the undo order (the old code had the same hole, nobody had seen it), that one test was vacuous (the guard it claimed to cover was unreachable), that playback speed was unvalidated, and that `restore` skipped the validation `setCount` and `setSeed` apply.
+- I wrote the production refactor and fixes myself, as the agent definitions intend (`test-writer` may only touch `test/`, `reviewer` is read-only).
+
+Result: 197 fast tests (about 100 of them for Session, including a property test that, after every random operation, the layout equals `applyEdits(scene, edits)` and one undo restores the previous edits), 9 acceptance tests, typecheck and build clean. The same browser flow as before (draw, erase, undo, crystal ball, apply, compare) gives the same numbers after the refactor.
+
+Honest note on tooling: `dev-planner` has not been used (the work was small enough that planning it separately would have been ceremony), the two hooks have not been observed firing (they only take effect from a new session), and the MCP server has been verified over stdio but not yet called by an agent to do real work.

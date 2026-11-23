@@ -18,6 +18,9 @@ export function normalizeEdits(e: Edits): Edits {
   return { added: sortedUnique(e.added), removed: sortedUnique(e.removed), exitWidths: widths };
 }
 
+/** Whether two edit sets are the same after normalising. */
+export const sameEdits = (a: Edits, b: Edits): boolean => JSON.stringify(normalizeEdits(a)) === JSON.stringify(normalizeEdits(b));
+
 export const cellName = (scene: { w: number }, cell: number): string =>
   `(${cell % scene.w}, ${Math.floor(cell / scene.w)})`;
 
