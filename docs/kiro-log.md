@@ -86,3 +86,11 @@ What went with it: `tools/mcp/`, `test/mcp/`, the `mcp` script, the `@modelconte
 The earlier entries in this log that mention MCP are left as they were: they are the record of what happened.
 
 Hooks: in the one check so far, `.kiro/hook-runs.log` did not exist, so no hook run was recorded. They are configured but not confirmed.
+
+## First hands-on play, a Halloween look, and an honest README
+
+After the owner played with it for the first time:
+
+- **A behaviour that looked like a bug was a rule I wrote.** Spirits ignored a one-metre channel the owner had built. The cause is the flow field's wall-hugging penalty (cells that touch a wall cost three times as much), my own heuristic, not from the literature. Now documented under "Model limits" in the README.
+- **"Is there a paper behind this?"** The motion model is of the social-force family (Helbing and Moln¨¢r 1995; Helbing, Farkas and Vicsek 2000), the route is a static distance map. The constants are hand-tuned, not the published ones. Checked the one number I could: door flow in the model is about 3.3 to 3.4 persons per metre per second, about twice what the literature reports. The README now says absolute times are not realistic and only comparisons are meaningful. Citations were checked by web search where marked in the README; the rest are marked as from memory.
+- **"Not Halloween enough."** Agreed. The scene was a cyan blueprint with glowing dots. Redone so every element still carries data: sheet-ghost sprites with eyes that follow their heading (candle yellow, pumpkin orange, then blood red, wide eyes and an open mouth as the crowd squeezes them), bone-white structural walls, orange planks or green hedges for erasable ones, gravestones for pillars, cobwebs, witchfire exits, a candle-flicker vignette that stops under reduced motion. The renderer and CSS changed; the simulation did not.

@@ -105,7 +105,7 @@ ExitGhost is a static web app that simulates crowd evacuation on preset Hallowee
 1. THE background SHALL be a dark architectural blueprint: grid lines, ink-style walls with structural walls drawn heavier, dashed crowd zones, and exits drawn as glowing portals.
 2. Ghosts SHALL be drawn as glowing wisps with a short tail opposite their velocity. Slow ghosts in dense cells SHALL shift towards crimson.
 3. Density cells at or above 2.5 ghosts/m² SHALL show a crimson vortex whose intensity grows with density. Severe cells SHALL also pulse and carry a hatch pattern so congestion is not shown by colour alone.
-4. Cyan flow lines SHALL trace the flow field in clear areas.
+4. Spectral-green flow lines SHALL trace the flow field in clear areas.
 5. WHEN a run finishes, THE user SHALL be able to show an **Afterimage**: a long-exposure map of every position ghosts occupied during the run.
 6. Evacuated ghosts SHALL fade into the exit portal.
 

@@ -189,10 +189,10 @@ The hash format is `#v1.` followed by base64url(JSON) of `{ s: sceneId, n, seed,
 
 All drawing uses one Canvas 2D context, scaled for `devicePixelRatio`. A viewport maps venue metres to a canvas rectangle. A single run uses one viewport. A comparison uses two side-by-side viewports, each showing the whole venue: a 40 m wide venue in a 960 px half gets 24 px/m. Each viewport draws these layers, back to front:
 
-1. **Blueprint:** a cached offscreen canvas, redrawn when the layout changes. Navy `#0b1220` background, faint grid lines every 0.5 m and bold ones every 5 m, walls in pale cyan ink with structural walls thicker, dashed crowd zones, and exit portals with a green glow.
-2. **Flow lines:** streamlines seeded on a coarse grid and traced along the field. They are drawn in cyan with an animated dash offset and fade out where density is at or above `VORTEX_DENSITY`.
+1. **Blueprint:** a cached offscreen canvas, redrawn when the layout changes. Deep purple-black `#0d0a14` background, faint grid lines every 0.5 m and bold ones every 5 m, structural walls in bone-white ink and thicker, erasable walls themed per venue (orange planks in the Ballroom, leafy green hedges in the Maze), your walls in witch purple, isolated 2 x 2 blocks drawn as gravestones, cobwebs in the four corners, dashed crowd zones, and exit portals as green witchfire. The palette lives in `src/render/palette.ts` and the per-venue theme in `src/render/theme.ts`.
+2. **Flow lines:** streamlines seeded on a coarse grid and traced along the field. They are drawn as spectral-green wisps with an animated dash offset and fade out where density is at or above `VORTEX_DENSITY`.
 3. **Vortices:** a crimson radial gradient with a rotating swirl on each density cell at or above `VORTEX_DENSITY`. Alpha scales with density. Severe cells pulse and get a diagonal hatch.
-4. **Ghosts:** a pre-rendered glow sprite drawn with `drawImage`, plus a tail opposite the velocity. The colour moves from pale cyan to crimson as local density rises and speed falls. An evacuated ghost fades over 0.5 s at the portal; the fade is render-only.
+4. **Ghosts:** a pre-rendered sheet-ghost sprite (wavy hem, soft glow) drawn with `drawImage`, plus a tail opposite the velocity and two eyes that look along the heading. The colour moves from pale ectoplasm through candle yellow and pumpkin orange to blood red as local density rises and speed falls; above a heat threshold the eyes widen and a mouth opens. An evacuated ghost fades over 0.5 s at the portal; the fade is render-only.
 5. **Afterimage (toggle):** the occupancy grid drawn as a heat glow with `globalCompositeOperation = 'lighter'`.
 6. **Possession:** a ring around the chosen ghost index, drawn in every viewport.
 
