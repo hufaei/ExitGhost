@@ -23,6 +23,7 @@ export interface DrawOptions {
 let sprites: HTMLCanvasElement[] | null = null;
 const SPRITE_PX = 64;
 
+/** One sprite per heat level: a soft glow and a sheet-ghost body with a wavy hem. Eyes are drawn per ghost. */
 function ghostSprites(): HTMLCanvasElement[] {
   if (sprites) return sprites;
   sprites = GHOST_RAMP.map(([r, g, b]) => {
@@ -31,17 +32,38 @@ function ghostSprites(): HTMLCanvasElement[] {
     const x = c.getContext('2d')!;
     const m = SPRITE_PX / 2;
     const glow = x.createRadialGradient(m, m, 0, m, m, m);
-    glow.addColorStop(0, `rgba(255,255,255,0.95)`);
-    glow.addColorStop(0.18, `rgba(${r},${g},${b},0.95)`);
-    glow.addColorStop(0.45, `rgba(${r},${g},${b},0.32)`);
+    glow.addColorStop(0, `rgba(${r},${g},${b},0.55)`);
+    glow.addColorStop(0.5, `rgba(${r},${g},${b},0.18)`);
     glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
     x.fillStyle = glow;
     x.fillRect(0, 0, SPRITE_PX, SPRITE_PX);
+
+    const bw = 26;
+    const top = 14;
+    const hem = 48;
+    const scallop = bw / 3;
+    x.beginPath();
+    x.moveTo(m - bw / 2, hem);
+    x.lineTo(m - bw / 2, top + bw / 2);
+    x.arc(m, top + bw / 2, bw / 2, Math.PI, 0);
+    x.lineTo(m + bw / 2, hem);
+    for (let i = 0; i < 3; i++) {
+      const x1 = m + bw / 2 - i * scallop;
+      x.quadraticCurveTo(x1 - scallop / 2, hem + 8, x1 - scallop, hem);
+    }
+    x.closePath();
+    const body = x.createLinearGradient(0, top, 0, hem);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(1, `rgb(${r},${g},${b})`);
+    x.fillStyle = body;
+    x.fill();
+    x.strokeStyle = `rgba(${r},${g},${b},0.95)`;
+    x.lineWidth = 1.5;
+    x.stroke();
     return c;
   });
   return sprites;
 }
-
 /* ---------- afterimage ---------- */
 
 const afterCache = new WeakMap<Metrics, { canvas: HTMLCanvasElement; total: number }>();
@@ -204,13 +226,17 @@ function hatchPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
 }
 
 const TAIL = GHOST_RAMP.map(([r, g, b]) => `rgba(${r},${g},${b},0.3)`);
+const EYE = '#1a1030';
+const TAU = Math.PI * 2;
 
 function drawGhosts(ctx: CanvasRenderingContext2D, vp: Viewport, run: Run): void {
   const s = run.state;
   const m = run.metrics;
   const S = vp.scale;
   const sp = ghostSprites();
-  const body = Math.max(8, GHOST_RADIUS_M * 2 * S * 2.7);
+  const body = Math.max(16, GHOST_RADIUS_M * 2 * S * 2.7);
+  const eyes = new Path2D();
+  const mouths = new Path2D();
   ctx.lineCap = 'round';
   for (let i = 0; i < s.n; i++) {
     const x = s.x[i]!;
@@ -225,15 +251,14 @@ function drawGhosts(ctx: CanvasRenderingContext2D, vp: Viewport, run: Run): void
     }
     const speed = Math.sqrt(s.vx[i]! * s.vx[i]! + s.vy[i]! * s.vy[i]!);
     const dc = Math.floor(y / DENSITY_CELL_M) * m.dw + Math.floor(x / DENSITY_CELL_M);
-    const dens = m.density(dc);
-    const heat = Math.max(0, Math.min(1, (dens - 1.5) / 3)) * Math.max(0, Math.min(1, 1.1 - speed / 0.9));
+    const heat = Math.max(0, Math.min(1, (m.density(dc) - 1.5) / 3)) * Math.max(0, Math.min(1, 1.1 - speed / 0.9));
     const k = Math.round(heat * (sp.length - 1));
     const px = x * S;
     const py = y * S;
+    const ux = speed > 0.15 ? s.vx[i]! / speed : 0;
+    const uy = speed > 0.15 ? s.vy[i]! / speed : 0;
     if (!s.status[i] && speed > 0.15) {
       const len = Math.min(0.9, speed * 0.32) * S;
-      const ux = s.vx[i]! / speed;
-      const uy = s.vy[i]! / speed;
       ctx.strokeStyle = TAIL[k]!;
       ctx.lineWidth = Math.max(2, GHOST_RADIUS_M * S * 1.2);
       ctx.beginPath();
@@ -244,9 +269,27 @@ function drawGhosts(ctx: CanvasRenderingContext2D, vp: Viewport, run: Run): void
     ctx.globalAlpha = alpha;
     ctx.drawImage(sp[k]!, px - size / 2, py - size / 2, size, size);
     ctx.globalAlpha = 1;
+    if (!s.status[i]) {
+      // Eyes look where the spirit is heading. Squeezed spirits open their eyes wide and gasp.
+      const scared = heat > 0.45;
+      const er = size * (scared ? 0.085 : 0.06);
+      const ex = px + ux * size * 0.03;
+      const ey = py - size * 0.0625 + uy * size * 0.03;
+      eyes.moveTo(ex - size * 0.094 + er, ey);
+      eyes.arc(ex - size * 0.094, ey, er, 0, TAU);
+      eyes.moveTo(ex + size * 0.094 + er, ey);
+      eyes.arc(ex + size * 0.094, ey, er, 0, TAU);
+      if (scared) {
+        const mr = size * 0.05;
+        mouths.moveTo(ex + mr, ey + size * 0.14);
+        mouths.ellipse(ex, ey + size * 0.14, mr, mr * 1.4, 0, 0, TAU);
+      }
+    }
   }
+  ctx.fillStyle = EYE;
+  ctx.fill(eyes);
+  ctx.fill(mouths);
 }
-
 function drawPossession(ctx: CanvasRenderingContext2D, vp: Viewport, run: Run, o: DrawOptions): void {
   if (o.possessed === null || o.possessed >= run.state.n) return;
   const i = o.possessed;

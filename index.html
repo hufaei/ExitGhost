@@ -4,15 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="ExitGhost: ring the midnight bell and watch rehearsal spirits find the way out of a haunted venue. Redraw the walls, rerun, compare." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1220'/%3E%3Cpath d='M8 26V13a8 8 0 0 1 16 0v13l-3-3-2.5 3L16 23l-2.5 3L11 23z' fill='%238fd8ff'/%3E%3Ccircle cx='13' cy='13' r='1.8' fill='%230b1220'/%3E%3Ccircle cx='19' cy='13' r='1.8' fill='%230b1220'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d0a14'/%3E%3Cpath d='M8 26V13a8 8 0 0 1 16 0v13l-3-3-2.5 3L16 23l-2.5 3L11 23z' fill='%23efe6ff'/%3E%3Ccircle cx='13' cy='13' r='1.8' fill='%230d0a14'/%3E%3Ccircle cx='19' cy='13' r='1.8' fill='%230d0a14'/%3E%3C/svg%3E" />
     <title>ExitGhost</title>
   </head>
   <body>
     <div id="app">
       <header id="bar">
         <div class="brand">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="19" rx="12.5" ry="10" fill="#ff8a1e"/><path d="M16 9.5c0-3 2-5.2 5.2-5.2" stroke="#7bbf4a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M9 16.5l3.2 3.4 2.2-3.6zM17.6 16.3l2.2 3.6 3.2-3.4z" fill="#1a1030"/><path d="M10.5 23.5q5.5 4 11 0" fill="none" stroke="#1a1030" stroke-width="2" stroke-linecap="round"/></svg>
+          <div>
           <h1>ExitGhost</h1>
           <p>rehearse the way out</p>
+          </div>
         </div>
         <label class="field">Venue
           <select id="scene"></select>
@@ -60,7 +63,7 @@
               <button type="button" id="undo">Undo</button>
             </div>
             <div id="exits" class="exits"></div>
-            <p class="hint" id="edit-hint">Drag to draw walls. Amber walls can be erased. Cyan walls are structural.</p>
+            <p class="hint" id="edit-hint">Drag to draw walls.</p>
             <p class="problem" id="problem" hidden></p>
           </section>
 
@@ -105,13 +108,13 @@
           <section class="card legend">
             <h2>Legend</h2>
             <ul>
-              <li><i class="sw structural"></i>Structural wall</li>
-              <li><i class="sw partition"></i>Erasable wall</li>
-              <li><i class="sw user"></i>Your wall</li>
+              <li><i class="sw structural"></i>Bone-white wall: structural</li>
+              <li><i class="sw partition"></i><span id="legend-partition">Orange planks: erasable</span></li>
+              <li><i class="sw user"></i>Purple: your wall or gravestone</li>
               <li><i class="sw crowd"></i>Where spirits start</li>
-              <li><i class="sw exit"></i>Exit</li>
+              <li><i class="sw exit"></i>Witchfire: an exit</li>
               <li><i class="sw vortex"></i>Crimson vortex: a jam. Hatched means severe</li>
-              <li><i class="sw flow"></i>Cyan lines: the open way out</li>
+              <li><i class="sw flow"></i>Green wisps: the open way out</li>
             </ul>
           </section>
 

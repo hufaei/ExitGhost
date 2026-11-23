@@ -5,6 +5,7 @@ import { Sound } from '../audio/audio';
 import { drawRun, type DrawOptions } from '../render/draw';
 import { renderBlueprint } from '../render/blueprint';
 import { traceFlowLines } from '../render/flowLines';
+import { themeFor } from '../render/theme';
 import { cellAtWorld, contains, fitViewport, toWorld, type Viewport } from '../render/viewport';
 import { SCENES } from '../scenes';
 import { buildFlowField, type FlowField } from '../sim/flowField';
@@ -289,6 +290,7 @@ export function startApp(): void {
         cursorCell: editing && document.activeElement === canvas ? cursorCell : undefined,
       };
       drawRun(ctx, v.vp, v.run, o);
+      vignette(v.vp, time);
       if (editing) drawEditOverlay(v);
       if (v.label) {
         ctx.fillStyle = 'rgba(11,18,32,0.7)';
@@ -322,6 +324,22 @@ export function startApp(): void {
       ctx.lineTo(x, canvas.clientHeight);
       ctx.stroke();
     }
+  }
+
+  /** Darkens the edges, with a faint candle flicker that stops under reduced motion. */
+  function vignette(vp: Viewport, time: number): void {
+    const flick = reduced.matches ? 0 : 0.035 * Math.sin(time * 5.3) + 0.025 * Math.sin(time * 11.7);
+    const r = Math.max(vp.w, vp.h) * 0.75;
+    const g = ctx.createRadialGradient(vp.x + vp.w / 2, vp.y + vp.h / 2, Math.min(vp.w, vp.h) * 0.36, vp.x + vp.w / 2, vp.y + vp.h / 2, r);
+    g.addColorStop(0, 'rgba(10,5,20,0)');
+    g.addColorStop(1, `rgba(10,5,20,${0.5 + flick})`);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(vp.x, vp.y, vp.w, vp.h);
+    ctx.clip();
+    ctx.fillStyle = g;
+    ctx.fillRect(vp.x, vp.y, vp.w, vp.h);
+    ctx.restore();
   }
 
   function drawEditOverlay(v: View): void {
@@ -522,10 +540,13 @@ export function startApp(): void {
 
   function renderTools(): void {
     document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+    const theme = themeFor(s.scene.id);
+    document.documentElement.style.setProperty('--partition', theme.partition);
+    $('legend-partition').textContent = `${theme.partitionName[0]!.toUpperCase()}${theme.partitionName.slice(1)}: erasable`;
     const hints: Record<Tool, string> = {
-      wall: 'Drag to draw walls. Amber walls can be erased. Cyan walls are structural.',
-      erase: 'Drag over amber or violet walls to erase them. Structural walls stay.',
-      pillar: 'Click to place a 1 m pillar.',
+      wall: `Drag to draw walls. The ${theme.partitionName} can be erased; bone-white walls are structural.`,
+      erase: `Drag over the ${theme.partitionName} or purple walls to erase them. Bone-white walls stay.`,
+      pillar: 'Click to place a 1 m gravestone.',
     };
     $('edit-hint').textContent = hints[tool];
     const prob = $('problem');
