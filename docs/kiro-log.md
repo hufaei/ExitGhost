@@ -42,3 +42,7 @@ A clean-context `reviewer` agent read the app code and returned 1 blocker, 3 maj
 - **Fixed in tests:** share-link tests now assert the failure reason, and fuzz well-formed encodings of arbitrary JSON so field validation is reached. An empty share string in the MCP tool returned the default venue instead of an error.
 - **Not fixed, by decision:** no `hashchange` handler (pasting a second link into the same tab needs a reload); the `app.ts` state machine and the worker pool have no automated tests, only the browser flows I ran by hand; `.kiro/settings/mcp.json` is write-protected for agents, so the owner adds it (content in the PR description).
 - **After the fixes:** 79 fast tests, 9 acceptance tests, typecheck and build pass. In headless Chrome with software rendering, a two-run 400-spirit 4x comparison runs at about 50 fps. Not measured on a real GPU, so 60 fps is unverified.
+
+## Frame rate on a real GPU (2026-11-23)
+
+The earlier 48 to 50 fps figure came from headless Chrome, which does not use the graphics card. The `--enable-gpu` flags I tried did not change that, and I wrongly read it as a JavaScript limit. Running the same heaviest case (two 400-spirit runs, 4x, side by side) in a headed Chrome on an NVIDIA GeForce RTX 5070 Laptop GPU (confirmed through the WebGL renderer string) gives an average frame time of 17 ms, about 59 fps, with a 95th percentile of 34.8 ms (an occasional dropped frame). So Requirement 16.4 is met on this machine. It was not tested on integrated graphics.
