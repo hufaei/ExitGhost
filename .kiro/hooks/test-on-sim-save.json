@@ -8,7 +8,7 @@
       "matcher": "(^|[\\\\/])(src[\\\\/]sim|test)[\\\\/]",
       "action": {
         "type": "command",
-        "command": "pnpm test --run",
+        "command": "node scripts/hook-log.mjs test-on-sim-save && pnpm test --run",
         "timeout": 120
       }
     }
