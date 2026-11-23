@@ -8,7 +8,7 @@
       "matcher": "(^|[\\\\/])src[\\\\/]scenes[\\\\/]",
       "action": {
         "type": "command",
-        "command": "pnpm validate:scenes",
+        "command": "node scripts/hook-log.mjs validate-scenes-on-save && pnpm validate:scenes",
         "timeout": 60
       }
     }
