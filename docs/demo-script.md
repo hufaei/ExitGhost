@@ -14,5 +14,5 @@ Record the deployed site at 1440 x 860 or larger, sound on. Seed 1, Masquerade B
 | 1:50 | Verdict: "Better: clears 45% faster". | "Honest comparison. If my edit made it worse, it would say so." |
 | 2:05 | Click **Afterimage**. | "The afterimage is a long exposure of everyone's path. Before, a white-hot knot at the door. After, the crowd flows through the opening." |
 | 2:20 | Switch to Haunted Maze, ring the bell. Point at idle exit B. | "In the maze, everyone queues for the near exit while the far one sits empty. That is a model limit, and the app says so." |
-| 2:35 | Show `.kiro` folder, the spec, and the MCP tool call. | "Built spec-first with Kiro: steering, hooks, a spec with eleven correctness properties tested by property-based tests, and the simulation is an MCP tool Kiro can call." |
+| 2:35 | Show the `.kiro` folder and the spec. | "Built spec-first with Kiro: steering, a spec with eleven correctness properties tested by property-based tests, and custom agents that reviewed the code and wrote tests." |
 | 2:50 | Disclaimer line. | "ExitGhost is a design sketch and a safety lesson, not a certified analysis." |

@@ -57,7 +57,7 @@ Keyboard: `Space` ring/pause, `R` reset, `W` `E` `P` tools, `Ctrl+Z` undo, `Esc`
 - **Motion:** a social-force model (drive towards the flow, repel neighbours and walls, body contact) at a fixed 0.02 s step, with a spatial hash for neighbour queries.
 - **Determinism:** the same venue, edits, count and seed give bit-identical runs on any JavaScript engine. `Math.exp` and friends differ between engines, so the simulation uses its own `exp`, a seeded RNG and integer step counts.
 - **Crystal ball:** the same pure simulation, run headless across a pool of Web Workers (about 15 candidates in a few seconds).
-- **MCP server:** `tools/mcp/server.ts` exposes `list_scenes`, `run_scenario` and `consult_oracle` over stdio, so a Kiro agent can run the same experiments. Results equal the browser's.
+- **Same code everywhere:** the simulation is pure TypeScript with no DOM, so the browser, the crystal ball's workers and the tests all run exactly the same code.
 
 ## Built with Kiro
 
@@ -66,9 +66,8 @@ The whole project was built spec-first with Kiro. See [`docs/kiro-log.md`](docs/
 - **Specs:** [`.kiro/specs/exitghost-mvp`](.kiro/specs/exitghost-mvp) holds requirements, design (parameters, units, 11 correctness properties) and dated tasks.
 - **Steering:** product tone and honesty rules, determinism and numerics rules, structure.
 - **Custom agents:** `dev-planner`, `test-writer`, `reviewer`. An independent review of the spec found 2 blockers before any code existed, and a review of the simulation found a jam bug (a one-cell gap that routed ghosts into a spot they could not pass).
-- **Hooks:** saving files under `src/sim` or `test` runs the fast test suite; saving a scene runs scene validation.
+- **Hooks:** two are configured (saving under `src/sim` or `test` runs the fast tests; saving a scene runs scene validation). I have not yet seen them fire, so I do not count them as used. See `docs/kiro-verification.md`.
 - **Property-based testing:** determinism (chunked steps equal one call), conservation of spirits, ghosts never inside walls, flow-field descent and reachability, edit rules under random UI operation sequences, share-link round trips, and more. Properties also run on edited layouts, which is how real edits break things.
-- **MCP:** the simulation is a tool Kiro can call.
 
 ## License
 

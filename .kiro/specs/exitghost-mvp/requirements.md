@@ -135,14 +135,9 @@ ExitGhost is a static web app that simulates crowd evacuation on preset Hallowee
 4. A candidate improves on the current layout if its clear time is lower by more than the noise band, or, when the current layout does not clear, if fewer ghosts remain. IF no candidate improves, THEN THE system SHALL say so.
 5. THE user SHALL be able to apply a candidate, which makes it the current layout and keeps the previous layout as Before.
 
-## Requirement 13: MCP server
+## Requirement 13: (removed)
 
-**User story:** As a developer using Kiro, I want the simulation available as tools, so that an agent can run experiments.
-
-1. THE repository SHALL include a stdio MCP server, registered in `.kiro/settings/mcp.json`, that writes nothing but protocol messages to stdout.
-2. THE server SHALL expose `list_scenes`, `run_scenario` (scene, optional edits or share string, N, seed; returns metrics and a share string), and `consult_oracle` (same inputs; returns ranked candidates).
-3. THE server SHALL validate inputs and return tool errors instead of crashing.
-4. Results SHALL equal what the browser computes for the same inputs.
+The MCP server was dropped on 2026-11-23. It solved no problem the product has. The number is kept so that later requirements keep theirs.
 
 ## Requirement 14: Accessibility and motion
 
