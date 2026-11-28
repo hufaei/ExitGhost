@@ -4,7 +4,11 @@
 
 ExitGhost is a browser sandbox for rehearsing crowd evacuation of Halloween event venues. It is a static page: no backend, no network calls, no account.
 
-Built for **Kiroween 2026, Costume Contest**. The spooky look is not decoration: every element encodes something the simulation computed.
+Built for **Kiroween 2026, Costume Contest**. Ghost colors and congestion hatching make jams visible as they form.
+
+**[Try ExitGhost in your browser](https://hufaei.github.io/ExitGhost/)** · [How it was built with Kiro](#built-with-kiro)
+
+Start in **Masquerade Ballroom** and select **Ring the Bell**. After the run, turn on **Afterimage** to see where the ghosts spent the most time.
 
 ![Spirits jam at the grand door of the Masquerade Ballroom](docs/img/jam.png)
 
@@ -71,6 +75,8 @@ Background the model leans on, as the literature describes it: flow equals densi
 > **ExitGhost is a design sketch and a safety lesson. It is not a certified fire or egress analysis and cannot tell you whether a real building is safe.**
 
 ## Run it
+
+Use Node.js 22 LTS (22.13+) and pnpm 11.
 
 ```bash
 pnpm install
