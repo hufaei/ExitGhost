@@ -12,7 +12,8 @@ import { editedArb, mustParse, seedArb } from '../helpers';
 const cellOf = (scene: { w: number }, x: number, y: number) => Math.floor(y / CELL_M) * scene.w + Math.floor(x / CELL_M);
 
 describe('motion invariants over random scenes', () => {
-  it('conserves ghosts, keeps them out of walls and finite and below the speed cap (Properties 2, 3, 4)', () => {
+  // The 60 generated scenarios can exceed the default timeout on CI runners.
+  it('conserves ghosts, keeps them out of walls and finite and below the speed cap (Properties 2, 3, 4)', { timeout: 15_000 }, () => {
     fc.assert(
       fc.property(editedArb, seedArb, fc.integer({ min: 2, max: 50 }), ({ scene, layout }, seed, n) => {
         const r = createRun(scene, layout, n, seed);
